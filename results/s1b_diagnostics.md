@@ -35,4 +35,4 @@ MICE with predictive mean matching, m = 20, 10 iterations, k = 5 donors, seed 20
 | 1 | apob |
 | 1 | cvd_symptoms |
 
-The SMD of a variable missing in 2–4 patients rests on those few patients and is mostly noise. Two patients lack nearly all clinical variables (only cIMT and CVD symptoms observed), so their imputations are close to draws from the cohort distribution. That uncertainty is kept on purpose and carried into S5; a sensitivity analysis without these two patients is planned.
+The SMD of a variable missing in 2–4 patients rests on those few patients and is mostly noise. Two patients lack nearly all clinical variables (only cIMT, CVD symptoms and, for one, pack-years observed), so their imputations are close to draws from the cohort distribution. That uncertainty is kept on purpose and carried into S5; a sensitivity analysis without these two patients is planned.

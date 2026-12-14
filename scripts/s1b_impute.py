@@ -86,8 +86,8 @@ def main() -> int:
               "| Patients | Missing variables |", "|---|---|"]
     lines += [f"| {n} | {k} |" for k, n in sorted(patterns.items(), key=lambda kv: -kv[1])]
     lines += ["", "The SMD of a variable missing in 2–4 patients rests on those few patients and is "
-              "mostly noise. Two patients lack nearly all clinical variables (only cIMT and CVD "
-              "symptoms observed), so their imputations are close to draws from the cohort "
+              "mostly noise. Two patients lack nearly all clinical variables (only cIMT, CVD symptoms and, for one, pack-years "
+              "observed), so their imputations are close to draws from the cohort "
               "distribution. That uncertainty is kept on purpose and carried into S5; a sensitivity "
               "analysis without these two patients is planned."]
     (res / "s1b_diagnostics.md").write_text("\n".join(lines) + "\n")
