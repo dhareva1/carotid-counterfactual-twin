@@ -1,0 +1,4 @@
+﻿;Patient ID;age;Sex;Sex;CVD Symptoms;packyears;smoking;Hypertension;Diabetes;BMI;Glucose;Tchol;HDL;LDL;Trigl;Creat;Apoa1;ApoB;Base CVE;FUPEvents;TimetoEvent
+Nicolaides - Cyprus;clin_0001;60;1;1;0;20;1;1;0;33,000;90,000;200,000;45,000;120,000;150,000;1,000;1,400;1,000;0;0;10
+;clin_0002;55;0;0;0;0;0;0;1;27,500;110,000;210,000;55,000;130,000;120,000;0,750;1,600;;0;0;12
+Ghiadoni - Pisa;clin_0695;70;1;1;1;40;1;1;1;29,000;100,000;190,000;40,000;110,000;140,000;1,100;1,300;1,100;1;0;8
