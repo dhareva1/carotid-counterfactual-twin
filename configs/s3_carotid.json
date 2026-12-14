@@ -1,0 +1,29 @@
+{
+ "_doc": "S3 patient-specific CCA-ICA-ECA 1D model. Status labels as in scm_priors.json. Lengths are domain choices, not anatomy: the 1D domain ends where the Windkessel outlets take over.",
+
+ "blood_density": {"value": 1060.0, "unit": "kg/m3", "status": "sourced", "source": "Boileau et al. 2015, Int J Numer Method Biomed Eng 31:e02732 (all benchmark cases)"},
+ "gamma_profile": {"value": 9.0, "status": "sourced", "source": "Boileau et al. 2015 (blunt profile, zeta = 9, used for most cases); the CCA case in the openBF port uses 2, so the benchmark runs use the case value"},
+ "p_ext": {"value": 0.0, "unit": "Pa", "status": "assumed", "source": "reference pressure of the tube law, as in Boileau et al. 2015"},
+ "p_out": {"value": 0.0, "unit": "Pa", "status": "assumed", "source": "Windkessel outflow pressure, as in Boileau et al. 2015; venous and intracranial pressure ignored"},
+
+ "length_cca": {"value": 0.126, "unit": "m", "status": "sourced", "source": "Boileau et al. 2015 CCA case (126 mm)"},
+ "length_ica": {"value": 0.05, "unit": "m", "status": "assumed", "source": "domain choice: extracranial ICA beyond the bulb, enough for the S4 stenosis region"},
+ "length_eca": {"value": 0.04, "unit": "m", "status": "assumed", "source": "domain choice"},
+
+ "ica_cca_diameter_ratio": {"value": 0.77, "status": "derived", "source": "Krejza et al. 2006, Stroke 37:1103, doi:10.1161/01.STR.0000206440.48756.f7 (n = 500): ICA/CCA 4.66/6.10 = 0.76 in women, 5.11/6.52 = 0.78 in men"},
+ "eca_ica_diameter_ratio": {"value": 0.82, "status": "derived", "check": true, "source": "healthy Nigerian adults, Folia Morphol 2022 (n = 104): ECA 4.9 +/- 1.0 mm, ICA 6.0 +/- 0.8 mm (ratio 0.82); first author and table to be checked; ICA ~ CCA in that study, unlike Krejza et al."},
+ "wall_thickness": {"status": "sourced", "source": "h0 = patient cIMT (CUBS, measured); ICA and ECA keep the CCA ratio h0/r0"},
+ "diameter_pressure": {"status": "assumed", "source": "the SCM diameter (Yin et al. 2024) is taken as the lumen diameter at mean pressure; A0 at p_ext follows from the tube law"},
+
+ "inflow_shape": {"status": "sourced", "source": "Boileau et al. 2015 CCA inflow waveform (period 1.1 s, mean 6.50 mL/s), normalised to its mean and scaled to the patient's q_cca; fetched from the openBF port by scripts/s3_benchmark.py into data/benchmark/"},
+ "r1_rule": {"status": "sourced", "source": "R1 = characteristic impedance rho c / A of the outlet (Alastruey et al. 2008, J Biomech 41:3051), so the 1D-0D interface does not reflect"},
+ "compliance_split": {"status": "assumed", "source": "total peripheral compliance split between ICA and ECA in proportion to mean flow; total calibrated so the simulated CCA pulse pressure matches the target"},
+ "pp_amplification": {"value": 1.2, "status": "to_verify", "source": "brachial / carotid pulse pressure ratio used to set the CCA pulse pressure target from SCM SBP - DBP; McEniery et al. 2005 (JACC 46:1753, ACCT) report amplification falling with age but numbers per decade not yet read; placeholder"},
+
+ "autoregulation": {
+  "_doc": "Mean ICA flow under do(): flat inside [lo, hi] mmHg MAP, pressure-passive outside (flow proportional to MAP - p_out from the nearest limit). ECA flow is pressure-passive everywhere.",
+  "classic": {"lo": 60.0, "hi": 150.0, "status": "sourced", "source": "Lassen 1959 range as defended by Paulson, Strandgaard, Olesen & Baron 2024, J Cereb Blood Flow Metab 44:1605, doi:10.1177/0271678X241258701"},
+  "narrow": {"lo": 80.0, "hi": 100.0, "status": "sourced", "check": true, "source": "reanalysis of pooled MAP-CBF data finding a plateau of about 20 mmHg (ABP 80-100), J Cereb Blood Flow Metab 2021, PMC8387786 ('Redefining the cerebral autoregulatory range of blood pressures: not as wide as previously reported'); authors to be checked"},
+  "default": "classic"
+ }
+}
