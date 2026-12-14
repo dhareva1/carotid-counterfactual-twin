@@ -616,7 +616,7 @@ solvers
     p { solver GAMG; smoother DICGaussSeidel; nPreSweeps 0; nPostSweeps 2; cacheAgglomeration true;
         nCellsInCoarsestLevel 100; agglomerator faceAreaPair; mergeLevels 1; tolerance 1e-6; relTol 0.05; }
     Phi { $p; tolerance 1e-8; relTol 0; }
-    pFinal { $p; relTol 0.01; }        # final residual ~1e-5 of initial; continuity error ~3e-10 per step (smoke test)
+    pFinal { $p; relTol 0.01; }        // final residual ~1e-5 of initial; continuity error ~3e-10 per step (smoke test)
     "(U|UFinal)" { solver smoothSolver; smoother symGaussSeidel; tolerance 1e-7; relTol 0; }
 }
 PIMPLE { nOuterCorrectors 1; nCorrectors 2; nNonOrthogonalCorrectors 0; }
