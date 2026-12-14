@@ -1,0 +1,51 @@
+{
+ "_doc": "S2 structural causal model: one entry per parameter. status: sourced (journal value), estimated (fitted on CUBS by scripts/s2_fit.py), calibrated (fitted to published prevalence targets by scripts/s2_fit.py), to_verify (no journal source yet; value is a placeholder and must be sourced before results are reported). Values marked estimated/calibrated here are overwritten by results/s2_fit.json at run time.",
+
+ "cimt": {
+  "_doc": "log(cIMT_mm) = g0 + g_age*(age-60)/10 + g_male*male + g_ht*ht + g_dm*dm + g_smk*smoking + g_apo*(apob_apoa1-0.85) + g_egfr*(egfr-80)/10 + sigma*U_imt",
+  "status": "estimated", "source": "OLS on CUBS (Meiburger et al. 2021), pooled over the m = 20 imputations with Rubin's rules"
+ },
+
+ "hct_male": {"value": 0.45, "sd": 0.03, "unit": "fraction", "status": "to_verify", "source": "placeholder (typical adult reference range); needs a population source"},
+ "hct_female": {"value": 0.40, "sd": 0.03, "unit": "fraction", "status": "to_verify", "source": "placeholder (typical adult reference range); needs a population source"},
+ "hct_smoking": {"value": 0.0, "unit": "fraction, current smoker", "status": "to_verify", "source": "no journal source yet; set to 0"},
+
+ "plasma_viscosity": {"value": 1.2, "unit": "mPa s", "status": "to_verify", "source": "placeholder; needs a population source"},
+ "viscosity_hct_model": {"status": "sourced", "source": "Pries, Neuhaus & Gaehtgens 1992, Am J Physiol 263:H1770, large-tube limit of eta_rel(D, H), as restated by Farina et al. 2021, J Biol Phys 47:253 (Eqs 13-15); check against the 1992 paper"},
+ "viscosity_diabetes": {"value": 0.0, "unit": "log-ratio", "status": "to_verify", "source": "Sun et al. 2022 (Front Physiol 13:827428) has no non-diabetic control group; no effect size sourced yet, set to 0"},
+
+ "sbp_normotensive": {"value": 125.0, "sd": 12.0, "unit": "mmHg", "status": "to_verify", "source": "placeholder; needs a population survey source"},
+ "dbp_normotensive": {"value": 78.0, "sd": 8.0, "unit": "mmHg", "status": "to_verify", "source": "placeholder; needs a population survey source"},
+ "sbp_hypertensive": {"value": 148.9, "sd": 18.0, "unit": "mmHg", "status": "to_verify", "source": "mean 148.9/87.0 mmHg in treated patients (multinational clinic sample incl. Europe, 2012, PMC3254169); author and SD not yet verified"},
+ "dbp_hypertensive": {"value": 87.0, "sd": 10.0, "unit": "mmHg", "status": "to_verify", "source": "see sbp_hypertensive"},
+ "bp_correlation": {"value": 0.6, "status": "to_verify", "source": "placeholder SBP-DBP correlation"},
+
+ "wall_e_ref": {"value": 850.0, "unit": "kPa", "status": "sourced", "source": "anchor; age and MAP slopes from the literature review in 2027_ESIC/reports/Modulus Young karotis terhadap umur.md (Uejima 2020; Niu et al. 2013 PLoS ONE 8:e67809; Pewowaruk 2022)"},
+ "wall_age_per_decade": {"value": 0.20, "unit": "log-E per decade", "status": "sourced", "source": "Uejima 2020 (0.16-0.21); Niu et al. 2013 (0.21); Pewowaruk 2022 MESA (0.19)"},
+ "wall_map_per_mmhg": {"value": 0.010, "unit": "log-E per mmHg", "status": "sourced", "source": "Spronck et al. 2021, Am J Hypertens 34:737 (dlnE/dP = 1/P); Niu et al. 2013 DBP slope 0.0085"},
+ "wall_sd": {"value": 0.15, "unit": "log-E", "status": "to_verify", "source": "placeholder between-person spread of log E"},
+
+ "q_cca": {"value": 6.48, "sd": 1.23, "unit": "mL/s", "status": "sourced", "source": "Hoi et al. 2010, Physiol Meas 31:291: CCA 389 +/- 74 mL/min, n = 94, age 68 +/- 8"},
+ "ica_fraction": {"value": 0.63, "unit": "fraction of CCA flow", "status": "sourced", "source": "Hoi et al. 2010: ICA 245 / CCA 389 mL/min"},
+ "q_bmi_per_unit": {"value": 0.0, "unit": "log-ratio per kg/m2", "status": "to_verify", "source": "direction from Madronio et al. 2025 (Heart Lung Circ 34:1109); no carotid-flow effect size sourced yet, set to 0"},
+
+ "d_cca": {"age_lo": 45.0, "age_hi": 85.0, "mean_lo": 6.65, "mean_hi": 7.99, "sd_lo": 0.71, "sd_hi": 1.04, "male_minus_female": 0.35, "unit": "mm", "status": "sourced", "source": "Yin et al. 2024, BMC Public Health 24:251: 6.65 +/- 0.71 mm at 40-49 y to 7.99 +/- 1.04 at >= 80 y; men 7.51 vs women 7.16 (rural northeast China, n = 5668); band midpoints 45 and 85"},
+
+ "plaque": {
+  "_doc": "liability L = a0 + a_age*(age-60)/10 + a_male*male + b_imt*U_imt + sqrt(1-b_imt^2)*U_p; plaque if L > 0; stenosis % (NASCET) = 100*min(0.95, kappa*L) if L > 0",
+  "status": "calibrated",
+  "b_imt": {"value": 0.5, "status": "to_verify", "source": "placeholder correlation between the cIMT residual and plaque liability"},
+  "targets_plaque": [
+   {"age_lo": 18, "age_hi": 45, "prevalence": 0.052, "source": "Johri et al. 2025, J Clin Lipidol, doi:10.1016/j.jacl.2025.10.069 (pooled 5.2%, 95% CI 2.4-8.9)"},
+   {"age_lo": 50, "age_hi": 65, "prevalence": 0.303, "source": "Johri et al. 2025 (30.3%, 95% CI 21.8-39.4)"}
+  ],
+  "targets_stenosis50": [
+   {"age_lo": 40, "age_hi": 50, "male": 1, "prevalence": 0.002, "source": "de Weerd et al. 2010, Stroke 41:1294: men < 50 y, 0.2% (0.0-0.4)"},
+   {"age_lo": 80, "age_hi": 90, "male": 1, "prevalence": 0.075, "source": "de Weerd et al. 2010: men >= 80 y, 7.5% (5.2-10.5)"},
+   {"age_lo": 80, "age_hi": 90, "male": 0, "prevalence": 0.050, "source": "de Weerd et al. 2010: women >= 80 y, 5.0% (3.1-7.5)"}
+  ],
+  "holdout": [
+   {"age_lo": 30, "age_hi": 79, "prevalence": 0.211, "source": "Song et al. 2020, Lancet Glob Health 8:e721: global plaque prevalence 21.1% (13.2-31.5), age 30-79, higher in men"}
+  ]
+ }
+}

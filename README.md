@@ -2,14 +2,14 @@
 
 Code for a physics-based counterfactual digital twin of the carotid artery. A structural causal model maps routine clinical risk factors to blood, wall and pressure properties. A pulsatile 1D model with a CFD-trained stenosis surrogate turns those properties into ΔP, flow, PSV and wall shear stress in physical units. Every per-patient counterfactual is reported with a 90% interval.
 
-> **Status (2026-12-14):** S1 done: 694 Cyprus patients read, 29 with at least one imputed value, MICE m = 20 with predictive mean matching (`results/s1b_diagnostics.md`). S2–S6 are planned; see `docs/plan.md`.
+> **Status (2026-12-14):** S1 done: 694 Cyprus patients read, 29 with at least one imputed value, MICE m = 20 with predictive mean matching (`results/s1b_diagnostics.md`). S2 framework done (`results/s2_report.md`): cIMT equation fitted on CUBS, plaque/stenosis calibrated to Johri et al. 2025 and de Weerd et al. 2010, 13 priors still `to_verify`. S3–S6 are planned; see `docs/plan.md`.
 
 ## Pipeline
 
 | Stage | What | Code | Status |
 |---|---|---|---|
 | S1 | CUBS data, derived variables (eGFR CKD-EPI 2021, ApoB/ApoA1), provenance labels; MICE m = 20 | `src/carotwin/cubs.py`, `clinical.py`, `mice.py`, `scripts/s1_prepare.py`, `s1b_impute.py` | done |
-| S2 | Structural causal model: risk factors → viscosity, MAP, wall stiffness, flow, diameter, plaque | | planned |
+| S2 | Structural causal model: risk factors → viscosity, MAP, wall stiffness, flow, diameter, plaque | `src/carotwin/scm.py`, `configs/scm_priors.json`, `scripts/s2_fit.py` | framework done, 13 priors to source |
 | S3 | 1D pulsatile CCA–ICA–ECA model, aortic pressure inlet, cerebral autoregulation, Windkessel | | planned |
 | S4 | Parametric 3D CFD dataset (OpenFOAM) and stenosis surrogate exported to ONNX | reuses `hemocouple` | planned |
 | S5 | Counterfactuals (abduction, action, prediction), Monte Carlo UQ, Sobol indices | | planned |
@@ -23,6 +23,7 @@ The cohort is the Carotid Ultrasound Boundary Study (CUBS; Meiburger et al., *Ul
 export CUBS_RAW=/path/to/raw_cubs      # folder with ClinicalDatabase-CUBS.csv and SEGMENTATIONS/
 python scripts/s1_prepare.py           # -> data/s1/cohort.json
 python scripts/s1b_impute.py           # -> data/s1/imputed.json, results/s1b_diagnostics.md
+python scripts/s2_fit.py               # -> results/s2_fit.json, results/s2_report.md
 ```
 
 ## Quickstart
