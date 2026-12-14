@@ -13,6 +13,13 @@ REQUIRED = ["age", "sex", "bmi", "packyears", "smoking", "hypertension", "diabet
             "creat", "apoa1", "apob", "cimt_mean"]
 
 
+# Variables entered in the imputation model (S1b): the required ones plus auxiliary
+# predictors that carry information about them (lipids, glucose, CVD symptoms).
+IMPUTE_VARS = ["age", "sex", "bmi", "packyears", "smoking", "hypertension", "diabetes",
+               "cvd_symptoms", "glucose", "tchol", "hdl", "ldl", "trigl", "creat",
+               "apoa1", "apob", "cimt_mean"]
+
+
 def egfr_ckd_epi_2021(creat_mg_dl: float | None, age: float | None, sex: float | None) -> float | None:
     """Race-free CKD-EPI 2021 creatinine equation (Inker et al., NEJM 2021), mL/min/1.73 m².
 
@@ -52,3 +59,24 @@ def build_record(clinical: dict, cimt: dict) -> dict:
     missing = [k for k in REQUIRED if values.get(k) is None]
     return {"patient_id": values.pop("patient_id"), "values": values,
             "provenance": provenance, "missing": missing}
+
+
+def complete_record(record: dict, imputed: dict, i: int) -> dict:
+    """Record ``record`` with imputation ``i`` filled in.
+
+    ``imputed`` maps variable -> list of m imputed values for this patient (empty when the
+    patient was complete). Derived variables are recomputed from the completed inputs
+    (impute, then transform), and filled or recomputed-from-filled values are labelled.
+    """
+    values = dict(record["values"])
+    provenance = dict(record["provenance"])
+    for k, draws in imputed.items():
+        values[k] = draws[i]
+        provenance[k] = IMPUTED
+    values["egfr"] = egfr_ckd_epi_2021(values.get("creat"), values.get("age"), values.get("sex"))
+    values["apob_apoa1"] = apob_apoa1_ratio(values.get("apob"), values.get("apoa1"))
+    for derived, inputs in (("egfr", ("creat", "age", "sex")), ("apob_apoa1", ("apob", "apoa1"))):
+        if any(provenance.get(v) == IMPUTED for v in inputs):
+            provenance[derived] = IMPUTED
+    return {"patient_id": record["patient_id"], "values": values, "provenance": provenance,
+            "imputation": i}

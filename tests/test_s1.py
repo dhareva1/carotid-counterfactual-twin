@@ -56,3 +56,14 @@ def test_real_cohort_size():
     rows = cubs.read_clinical(RAW)
     assert len(rows) == 694
     assert rows[0]["patient_id"] == "clin_0001" and rows[-1]["patient_id"] == "clin_0694"
+
+
+def test_complete_record_fills_and_recomputes():
+    row = cubs.read_clinical(FIXTURE)[1]
+    rec = clinical.build_record(row, cubs.read_a3_cimt(FIXTURE, row["patient_id"]))
+    done = clinical.complete_record(rec, {"apob": [1.2, 0.8], "cimt_mean": [0.7, 0.9]}, 1)
+    assert done["values"]["apob"] == 0.8 and done["provenance"]["apob"] == clinical.IMPUTED
+    assert done["values"]["apob_apoa1"] == pytest.approx(0.8 / 1.6)
+    assert done["provenance"]["apob_apoa1"] == clinical.IMPUTED
+    assert done["provenance"]["egfr"] == clinical.COMPUTED      # creat, age, sex were measured
+    assert rec["values"]["apob"] is None                         # input record untouched

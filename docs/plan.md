@@ -15,6 +15,9 @@ The full 12-month plan (pipeline diagram, stage descriptions, research gaps from
 
 ## Next steps
 
-1. S1b: MICE (m = 20) over the 28 incomplete patients, with diagnostics.
-2. S2: DAG and structural equations with a sourced prior table.
-3. S3: 1D solver; reuse the verified elastic-tube solver from `hemocouple` where possible.
+1. S2: DAG and structural equations with a sourced prior table.
+2. S3: 1D solver; reuse the verified elastic-tube solver from `hemocouple` where possible.
+
+## Done
+
+- S1b (2026-12-14): MICE m = 20, PMM, seed 20261214; diagnostics in `results/s1b_diagnostics.md`. Open: sensitivity analysis without the two patients that lack nearly all clinical variables.

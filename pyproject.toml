@@ -7,7 +7,7 @@ name = "carotwin"
 version = "0.1.0"
 description = "Physics-based counterfactual digital twin of the carotid artery with causal model and uncertainty quantification"
 requires-python = ">=3.10"
-dependencies = []
+dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]

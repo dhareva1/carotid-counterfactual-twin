@@ -1,0 +1,192 @@
+{
+ "settings": {
+  "m": 20,
+  "n_iter": 10,
+  "k": 5,
+  "seed": 20261214,
+  "method": "MICE, Bayesian linear regression + predictive mean matching",
+  "variables": [
+   "age",
+   "sex",
+   "bmi",
+   "packyears",
+   "smoking",
+   "hypertension",
+   "diabetes",
+   "cvd_symptoms",
+   "glucose",
+   "tchol",
+   "hdl",
+   "ldl",
+   "trigl",
+   "creat",
+   "apoa1",
+   "apob",
+   "cimt_mean"
+  ]
+ },
+ "n_patients": 694,
+ "n_imputed_patients": 29,
+ "variables": [
+  {
+   "variable": "age",
+   "n_missing": 2,
+   "obs_mean": 60.53468208092485,
+   "obs_sd": 10.168960452811044,
+   "imp_mean": 58.75,
+   "imp_sd": 10.499404745031978,
+   "between_imp_sd_of_mean": 5.59128786595718,
+   "smd": -0.17550290309482974
+  },
+  {
+   "variable": "sex",
+   "n_missing": 4,
+   "obs_mean": 0.4579710144927536,
+   "obs_sd": 0.4982304330098992,
+   "imp_mean": 0.65,
+   "imp_sd": 0.4769696007084729,
+   "between_imp_sd_of_mean": 0.22912878474779202,
+   "smd": 0.38542203122190855
+  },
+  {
+   "variable": "bmi",
+   "n_missing": 2,
+   "obs_mean": 28.053323699421966,
+   "obs_sd": 4.483567033745089,
+   "imp_mean": 28.307500000000005,
+   "imp_sd": 4.907106453909472,
+   "between_imp_sd_of_mean": 3.1824626863484196,
+   "smd": 0.05669064355790989
+  },
+  {
+   "variable": "packyears",
+   "n_missing": 2,
+   "obs_mean": 13.483020231213873,
+   "obs_sd": 26.82578772870401,
+   "imp_mean": 22.4725,
+   "imp_sd": 23.467906143284278,
+   "between_imp_sd_of_mean": 15.136741104015751,
+   "smd": 0.335105901071723
+  },
+  {
+   "variable": "smoking",
+   "n_missing": 2,
+   "obs_mean": 0.37572254335260113,
+   "obs_sd": 0.484308903252102,
+   "imp_mean": 0.8,
+   "imp_sd": 0.4,
+   "between_imp_sd_of_mean": 0.24494897427831783,
+   "smd": 0.8760471959082397
+  },
+  {
+   "variable": "hypertension",
+   "n_missing": 2,
+   "obs_mean": 0.34971098265895956,
+   "obs_sd": 0.47687861271676296,
+   "imp_mean": 0.375,
+   "imp_sd": 0.4841229182759271,
+   "between_imp_sd_of_mean": 0.3112474899497183,
+   "smd": 0.053030303030303
+  },
+  {
+   "variable": "diabetes",
+   "n_missing": 2,
+   "obs_mean": 0.1315028901734104,
+   "obs_sd": 0.33794952293123653,
+   "imp_mean": 0.275,
+   "imp_sd": 0.44651427748729383,
+   "between_imp_sd_of_mean": 0.33447720400649134,
+   "smd": 0.4246110738134918
+  },
+  {
+   "variable": "cvd_symptoms",
+   "n_missing": 2,
+   "obs_mean": 0.1531791907514451,
+   "obs_sd": 0.36016013976032596,
+   "imp_mean": 0.075,
+   "imp_sd": 0.26339134382131846,
+   "between_imp_sd_of_mean": 0.17853571071357124,
+   "smd": -0.21706785987886007
+  },
+  {
+   "variable": "glucose",
+   "n_missing": 23,
+   "obs_mean": 103.71535022354695,
+   "obs_sd": 27.64617381871767,
+   "imp_mean": 102.83260869565217,
+   "imp_sd": 22.31095026865416,
+   "between_imp_sd_of_mean": 3.634722149486774,
+   "smd": -0.03192997098560977
+  },
+  {
+   "variable": "tchol",
+   "n_missing": 26,
+   "obs_mean": 226.6377245508982,
+   "obs_sd": 42.73095628186258,
+   "imp_mean": 229.03653846153847,
+   "imp_sd": 37.042966366754705,
+   "between_imp_sd_of_mean": 5.280749271630162,
+   "smd": 0.056137613556250986
+  },
+  {
+   "variable": "hdl",
+   "n_missing": 26,
+   "obs_mean": 50.3502994011976,
+   "obs_sd": 12.518491109987576,
+   "imp_mean": 49.17307692307692,
+   "imp_sd": 11.437490906000848,
+   "between_imp_sd_of_mean": 2.4498973532415835,
+   "smd": -0.09403868787201235
+  },
+  {
+   "variable": "ldl",
+   "n_missing": 26,
+   "obs_mean": 136.0823353293413,
+   "obs_sd": 30.61379262257216,
+   "imp_mean": 137.2153846153846,
+   "imp_sd": 26.359492412349034,
+   "between_imp_sd_of_mean": 4.027501611516655,
+   "smd": 0.03701107210113793
+  },
+  {
+   "variable": "trigl",
+   "n_missing": 26,
+   "obs_mean": 151.63473053892216,
+   "obs_sd": 90.89708329684456,
+   "imp_mean": 154.0653846153846,
+   "imp_sd": 88.62470328607245,
+   "between_imp_sd_of_mean": 16.25732925292066,
+   "smd": 0.02674072685615892
+  },
+  {
+   "variable": "creat",
+   "n_missing": 26,
+   "obs_mean": 0.9272904191616768,
+   "obs_sd": 0.2468841629351861,
+   "imp_mean": 0.9120961538461538,
+   "imp_sd": 0.22014599697747653,
+   "between_imp_sd_of_mean": 0.03079721683998017,
+   "smd": -0.06154410689968736
+  },
+  {
+   "variable": "apoa1",
+   "n_missing": 26,
+   "obs_mean": 1.4414670658682633,
+   "obs_sd": 0.24201735189019355,
+   "imp_mean": 1.4228461538461536,
+   "imp_sd": 0.2296627447614457,
+   "between_imp_sd_of_mean": 0.04291459800456586,
+   "smd": -0.0769404006641567
+  },
+  {
+   "variable": "apob",
+   "n_missing": 27,
+   "obs_mean": 1.2002698650674661,
+   "obs_sd": 0.23981674483005005,
+   "imp_mean": 1.2053518518518518,
+   "imp_sd": 0.21937889238141522,
+   "between_imp_sd_of_mean": 0.02892245794167921,
+   "smd": 0.02119112569886261
+  }
+ ]
+}
