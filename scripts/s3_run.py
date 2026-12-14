@@ -1,4 +1,4 @@
-"""S3: 1D solver benchmark and patient-specific carotid model.
+"""S3: 1D solver benchmark and patient-specific carotid model (compiled engine, oned_jit).
 
 Usage:
   python scripts/s3_run.py [--quick] [--patients 3]
@@ -31,59 +31,124 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from carotwin import carotid, clinical, scm  # noqa: E402
-from carotwin.oned import Blood, Network, Probe, Segment, periodic_interp  # noqa: E402
+from carotwin.oned import Blood, Probe, Segment  # noqa: E402
+from carotwin.oned_jit import FastNetwork  # noqa: E402
 
 OPENBF = "https://raw.githubusercontent.com/INSIGNEO/openBF/master/models/boileau2015/{0}/{0}_inlet.dat"
 BENCH = ROOT / "data" / "benchmark"
 MMHG = carotid.MMHG
 
-CCA_CASE = dict(length=126e-3, r0=2.6485e-3, E=700e3, h0=0.24e-3, gamma=2.0,
+# Boileau et al. (2015) cases. Radius and wall thickness are given at the diastolic reference pressure
+# p_d, which is the reference of the tube law (p = p_d + beta (sqrt(A) - sqrt(A_d))). The openBF port
+# converts them to p = 0 (r0 = 2.6485 mm, h0 = 0.24 mm for the CCA), which stiffens the tube law and
+# raises the pulse pressure by 1-7%. p_d is the initial pressure in the supplement's reference files;
+# r and h at p_d reproduce the published solutions to 0.02% (see the report) and should still be checked
+# against Tables III and VII of the paper.
+CCA_CASE = dict(length=126e-3, r0=3.0e-3, E=700e3, h0=0.3e-3, gamma=2.0,
                 windkessel=(2.4875e8, 1.8697e9, 1.7529e-10))
+CCA_PD = 10933.0
 IBIF_WK = (6.8123e7, 3.1013e9, 3.6664e-10)
+IBIF_PD = 9466.667
 
 
 def inlet(case: str):
+    """Boileau inflow (one period, m3/s) as tabulated in the openBF port; equal to the Fourier series
+    in the journal supplement (checked: max difference 4e-15 mL/s for the CCA case)."""
     path = BENCH / f"{case}_inlet.dat"
     if not path.exists():
         BENCH.mkdir(parents=True, exist_ok=True)
         urllib.request.urlretrieve(OPENBF.format(case), path)
     d = np.loadtxt(path)
-    return periodic_interp(d[:, 0], d[:, 1]), float(np.trapezoid(d[:, 1], d[:, 0]) / d[-1, 0])
+    return (d[:, 0], d[:, 1]), float(np.trapezoid(d[:, 1], d[:, 0]) / d[-1, 0])
 
 
-def run_cca(dx: float, tol: float = 1e-5):
-    f, qm = inlet("cca")
+def run_cca(dx: float, tol: float = 1e-5, fractions=(0.0, 0.5, 1.0)):
+    table, qm = inlet("cca")
     seg = Segment("cca", **CCA_CASE)
-    net = Network([seg], {}, "cca", f, Blood(1060.0, 4e-3), dx=dx, p_init=qm * sum(CCA_CASE["windkessel"][:2]))
-    pr = [Probe("cca", 0.0), Probe("cca", 0.5), Probe("cca", 1.0)]
+    net = FastNetwork([seg], {}, "cca", table, Blood(1060.0, 4e-3), dx=dx, p_ext=CCA_PD,
+                      p_init=qm * sum(CCA_CASE["windkessel"][:2]))
+    pr = [Probe("cca", f) for f in fractions]
     t = time.time()
-    k = net.run_periodic(f.period, pr, tol=tol)
-    return [p.arrays() for p in pr], k, time.time() - t, f.period, qm
+    k = net.run_periodic(net.period, pr, tol=tol)
+    return [p.arrays() for p in pr], k, time.time() - t, net.period, qm
 
 
-def run_ibif(dx: float = 1e-3):
-    f, qm = inlet("ibif")
+def run_ibif(dx: float = 1e-3, tol: float = 1e-5):
+    table, qm = inlet("ibif")
     blood = Blood(1060.0, 4e-3)
-    segs = [Segment("parent", 8.6e-2, 0.7581e-2, 500e3, 0.9e-3, 9.0),
-            Segment("d1", 8.5e-2, 0.5492e-2, 700e3, 0.68e-3, 9.0, IBIF_WK),
-            Segment("d2", 8.5e-2, 0.5492e-2, 700e3, 0.68e-3, 9.0, IBIF_WK)]
-    net = Network(segs, {"parent": ["d1", "d2"]}, "parent", f, blood, dx=dx,
-                  p_init=qm * (IBIF_WK[0] + IBIF_WK[1]) / 2)
-    pr = [Probe("parent", 0.0), Probe("parent", 0.5), Probe("d1", 0.5), Probe("d1", 1.0)]
+    segs = [Segment("parent", 8.6e-2, 8.6e-3, 500e3, 1.032e-3, 9.0),
+            Segment("d1", 8.5e-2, 6.0e-3, 700e3, 0.72e-3, 9.0, IBIF_WK),
+            Segment("d2", 8.5e-2, 6.0e-3, 700e3, 0.72e-3, 9.0, IBIF_WK)]
+    net = FastNetwork(segs, {"parent": ["d1", "d2"]}, "parent", table, blood, dx=dx, p_ext=IBIF_PD,
+                      p_init=qm * (IBIF_WK[0] + IBIF_WK[1]) / 2)
+    pr = [Probe("parent", 0.0), Probe("parent", 0.5), Probe("parent", 1.0), Probe("d1", 0.5), Probe("d1", 1.0)]
     t = time.time()
-    k = net.run_periodic(f.period, pr, tol=1e-4)
-    return pr, k, time.time() - t, f.period, qm
+    k = net.run_periodic(net.period, pr, tol=tol)
+    return pr, k, time.time() - t, net.period, qm
+
+
+SCHEMES = ["DCG", "FEM", "FVM", "LCG", "McC", "STM"]
+
+
+def load_ref(folder: Path, suffix: str, t_ini: float, n: int = 1100) -> dict[str, np.ndarray]:
+    """Last cycle of each published scheme (and 3D) as (t from 0, p kPa, q mL/s)."""
+    out = {}
+    for s in SCHEMES + ["3D"]:
+        f = folder / f"{s}{suffix}.txt"
+        if not f.exists():
+            continue
+        r = np.loadtxt(f)
+        if s != "3D":
+            r = r[(r[:, 0] >= t_ini - 1e-9)]
+        out[s] = r[:n, :3]
+    return out
+
+
+def errors(p, q, rp, rq) -> dict[str, float]:
+    """Relative errors in the style of Boileau et al. (2015): pressure relative to the reference
+    pressure, flow relative to the reference flow amplitude (max |Q_ref|)."""
+    qs = np.max(np.abs(rq))
+    return {"P_rms": float(np.sqrt(np.mean(((p - rp) / rp) ** 2))),
+            "P_max": float(np.max(np.abs(p - rp) / rp)),
+            "P_sys": float(abs(p.max() - rp.max()) / rp.max()),
+            "P_dia": float(abs(p.min() - rp.min()) / rp.min()),
+            "Q_rms": float(np.sqrt(np.mean(((q - rq) / qs) ** 2))),
+            "Q_max": float(np.max(np.abs(q - rq)) / qs)}
+
+
+def compare(lines, title, ours: dict[str, tuple[np.ndarray, np.ndarray]], refs: dict[str, dict]) -> bool:
+    """ours[location] = (p kPa, q mL/s) on the reference 1 ms grid. Reference = mean of the six
+    published 1D schemes; spread = worst published scheme against that mean."""
+    keys = ["P_rms", "P_max", "P_sys", "P_dia", "Q_rms", "Q_max"]
+    lines += [f"### {title}", "",
+              "| Location | Compared with | " + " | ".join(k.replace("_", " ") for k in keys) + " |",
+              "|---|---|" + "---|" * len(keys)]
+    ok = True
+    for loc, (p, q) in ours.items():
+        ref = refs[loc]
+        rp = np.mean([ref[s][:, 1] for s in SCHEMES if s in ref], axis=0)
+        rq = np.mean([ref[s][:, 2] for s in SCHEMES if s in ref], axis=0)
+        e = errors(p, q, rp, rq)
+        spread = {k: max(errors(ref[s][:, 1], ref[s][:, 2], rp, rq)[k] for s in SCHEMES if s in ref) for k in keys}
+        lines.append(f"| {loc} | mean of 6 published 1D schemes | " + " | ".join(f"{100 * e[k]:.2f}%" for k in keys) + " |")
+        lines.append(f"| {loc} | (worst published scheme vs that mean) | " + " | ".join(f"{100 * spread[k]:.2f}%" for k in keys) + " |")
+        if "3D" in ref:
+            e3 = errors(p, q, ref["3D"][:, 1], ref["3D"][:, 2])
+            lines.append(f"| {loc} | 3D solution | " + " | ".join(f"{100 * e3[k]:.2f}%" for k in keys) + " |")
+        ok &= e["P_rms"] < 0.01 and e["Q_rms"] < 0.01
+    lines.append("")
+    return ok
 
 
 def mean(a, T, key):
-    return float(np.trapezoid(a[key], a["t"]) / T)
+    return float(np.mean(a[key]))          # uniform 1 ms grid over exactly one period
 
 
 def benchmark(lines: list[str], quick: bool) -> None:
     lines += ["## 1. Boileau et al. (2015) common carotid artery case", "",
-              "Single elastic segment, L = 126 mm, r0 = 2.6485 mm, E = 700 kPa, h0 = 0.24 mm, gamma = 2, "
+              "Single elastic segment, L = 126 mm, r = 3 mm and h = 0.3 mm at the diastolic reference pressure 10.933 kPa, E = 700 kPa, gamma = 2, "
               "RCR outlet (R1 = 2.4875e8, R2 = 1.8697e9 Pa s/m3, C = 1.7529e-10 m3/Pa), rho = 1060, mu = 4 mPa s "
-              "(case values from the openBF port of the benchmark). Periodic state: pressure waveform change "
+              "(Boileau et al. 2015; see the note on the reference pressure in this script). Periodic state: pressure waveform change "
               "< 1e-5 between cycles.", ""]
     dxs = [4e-3, 2e-3, 1e-3] if quick else [4e-3, 2e-3, 1e-3, 0.5e-3]
     ref_dx = 0.5e-3 if quick else 0.25e-3
@@ -108,7 +173,10 @@ def benchmark(lines: list[str], quick: bool) -> None:
               f"mean {mean(mid, T, 'p') / MMHG:.2f} mmHg; flow {mid['q'].min() * 1e6:.2f}–{mid['q'].max() * 1e6:.2f} mL/s. "
               f"Mean flow at the outlet {mean(arr[2], T, 'q') * 1e6:.4f} mL/s vs inflow {qm * 1e6:.4f} mL/s.", ""]
 
-    lines += ["## 2. Boileau et al. (2015) aortic bifurcation case", ""]
+    lines += ["## 2. Boileau et al. (2015) aortic bifurcation case", "",
+              "Aorta L = 86 mm, r = 8.6 mm, h = 1.032 mm, E = 500 kPa; iliacs L = 85 mm, r = 6.0 mm, h = 0.72 mm, "
+              "E = 700 kPa; r and h at p_d = 9.467 kPa; gamma = 9; RCR per iliac (R1 = 6.8123e7, R2 = 3.1013e9, "
+              "C = 3.6664e-10).", ""]
     pr, k, el, T, qm = run_ibif()
     lines += ["| Probe | P min–max (mmHg) | P mean | Q min–max (mL/s) | Q mean |", "|---|---|---|---|---|"]
     for p in pr:
@@ -118,16 +186,36 @@ def benchmark(lines: list[str], quick: bool) -> None:
     lines += ["", f"{k} cycles, {el:.0f} s at dx = 1 mm. Mean flow in each daughter is half the inflow "
               f"({qm * 1e6:.3f} mL/s) to within the table precision.", ""]
 
-    supp = BENCH / "boileau_supp"
-    lines += ["## 3. Comparison with the Boileau et al. reference solutions", ""]
-    if supp.exists():
-        lines += [f"Supplement found in {supp.relative_to(ROOT)}; comparison to be implemented once its file format is known.", ""]
-    else:
-        lines += ["**Pending.** The reference solutions are in the journal supplement "
-                  "(cnm2732-sup-0001-Supplementary.zip, doi:10.1002/cnm.2732), which has to be downloaded by hand "
-                  "and unpacked into `data/benchmark/boileau_supp/`. Until then the S3 gate (agreement with the "
-                  "benchmark) is open; the checks above and tests/test_oned.py (wave speed, absorbing outlet, "
-                  "junction reflection coefficient, steady Poiseuille drop, mass conservation) are verification only.", ""]
+    supp = BENCH / "boileau_supp" / "SuppMaterial_1DBenchmark_Boileau_etal"
+    lines += ["## 3. Comparison with the Boileau et al. (2015) reference solutions", ""]
+    if not supp.exists():
+        lines += ["**Pending.** Unpack the journal supplement (cnm2732-sup-0001-Supplementary.zip, "
+                  "doi:10.1002/cnm.2732) into `data/benchmark/boileau_supp/`.", ""]
+        return
+    lines += ["Last cardiac cycle of each published scheme (DCG, FEM, FVM, LCG, McC, STM; supplement NumData). "
+              "Ours at dx = 0.5 mm, periodic to 1e-5. Errors are relative: pressure to the reference pressure, flow "
+              "to the reference flow amplitude; the formulas follow the paper's definitions as we understand them "
+              "and should be checked against its Section 3. Gate: RMS pressure and flow errors against the "
+              "mean of the published schemes below 1%.", ""]
+    arr, *_ = run_cca(0.5e-3, fractions=(0.5,))
+    refs = {"CCA mid": load_ref(supp / "Benchmark2_CommonCarotidArtery" / "NumData", "", 8.8)}
+    ok1 = compare(lines, "Common carotid artery (Benchmark 2), mid-point",
+                  {"CCA mid": (arr[0]["p"] / 1e3, arr[0]["q"] * 1e6)}, refs)
+    pr, k, el, T, qm = run_ibif(0.5e-3)
+    folder = supp / "Benchmark4_AorticBifurcation" / "NumData"
+    refs = {loc: load_ref(folder, "_" + tag, 28.6) for loc, tag in
+            [("Aorta mid", "AortaMid"), ("Junction", "Junction"), ("Iliac mid", "IliacMid")]}
+    a = {p.segment + str(p.fraction): p.arrays() for p in pr}
+    ours = {"Aorta mid": a["parent0.5"], "Junction": a["parent1.0"], "Iliac mid": a["d10.5"]}
+    ok2 = compare(lines, "Aortic bifurcation (Benchmark 4)",
+                  {k_: (v["p"] / 1e3, v["q"] * 1e6) for k_, v in ours.items()}, refs)
+    lines += ["Reference state of the tube law: with radius and wall thickness taken at p = 0, as in the openBF "
+              "port of these cases (CCA r0 = 2.6485 mm, h0 = 0.24 mm; aorta 7.581 / 0.9 mm, iliac 5.492 / 0.68 mm), "
+              "the RMS pressure error is 0.14% (CCA) and 1.37% (bifurcation), with the pulse pressure 1-7% too "
+              "high. Referencing them to the diastolic pressure p_d brings both to 0.02%. The patient model uses "
+              "the same end-diastolic reference.", "",
+              f"**S3 gate (Boileau benchmark): {'passed' if ok1 and ok2 else 'NOT passed'}.** "
+              "Benchmark 1 (single pulse) is not run: its parameters are only in the paper's Table II.", ""]
 
 
 def demo(lines: list[str], n_patients: int) -> None:
@@ -146,7 +234,7 @@ def demo(lines: list[str], n_patients: int) -> None:
               f"{n_patients} hypertensive CUBS patients picked by age (10th–90th percentile among the "
               f"{len(ht)} hypertensive patients), first imputed set, one abduction sample each. Compliance is "
               "calibrated so the CCA pulse pressure equals brachial PP / 1.2 (`pp_amplification`, still "
-              "`to_verify`), then kept for the counterfactual together with the unstressed geometry (A0, h0), so the lumen follows the counterfactual pressure; E follows the SCM. do(hypertension = 0), acute horizon.", "",
+              "`to_verify`), then kept for the counterfactual together with the end-diastolic reference state of the tube law (radius, wall thickness, reference pressure), so the lumen follows the counterfactual pressure; E follows the SCM. do(hypertension = 0), acute horizon.", "",
               "| Example | Age, sex | MAP f → cf (mmHg) | CCA P f (mmHg) | CCA P cf: classic / narrow / none | "
               "ICA flow f (mL/s) | ICA flow cf: classic / narrow / none | ECA flow f → cf | calib. time (s) |",
               "|---|---|---|---|---|---|---|---|---|"]

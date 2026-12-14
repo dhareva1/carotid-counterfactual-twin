@@ -5,8 +5,9 @@ d_cca_mm, E_kpa, cimt (mm, used as wall thickness), mu_inf (mPa s), q_cca_mls, i
 sbp, dbp, map (mmHg).
 
 Steps
-1. Geometry: CCA lumen diameter from the SCM at mean pressure; ICA and ECA from published
-   diameter ratios; A0 at p_ext from the tube law. Same E and h0/r0 in the three segments.
+1. Geometry: CCA lumen diameter from the SCM, taken as end-diastolic, is the tube-law reference
+   at p_ref = DBP (as in Boileau et al. 2015); ICA and ECA from published diameter ratios; wall
+   thickness = cIMT, same h/r and E in the three segments.
 2. Outlets: R_total = (MAP - p_out) / Q_branch, R1 = rho c / A at the outlet, R2 = R_total - R1;
    compliance split by flow, total compliance calibrated so that the simulated CCA pulse pressure
    equals (SBP - DBP) / pp_amplification.
@@ -25,9 +26,11 @@ from pathlib import Path
 import numpy as np
 
 from .oned import Blood, Network, Probe, Segment, periodic_interp
+from .oned_jit import FastNetwork
 
 ROOT = Path(__file__).resolve().parents[2]
 MMHG = 133.322
+SEGMENTS = ("cca", "ica", "eca")
 
 
 def load_config(path: str | Path = ROOT / "configs" / "s3_carotid.json") -> dict:
@@ -39,20 +42,6 @@ def load_shape(path: str | Path = ROOT / "data" / "benchmark" / "cca_inlet.dat")
     d = np.loadtxt(path)
     t, q = d[:, 0], d[:, 1]
     return t, q / (np.trapezoid(q, t) / t[-1])
-
-
-def a0_from_mean_diameter(d_m: float, p_mean: float, E: float, h_over_r: float, p_ext: float) -> float:
-    """Area at p_ext such that the tube law gives lumen diameter d_m at pressure p_mean."""
-    rm = d_m / 2
-    r0 = rm
-    for _ in range(50):                      # fixed point: beta depends on A0 through h0 = h_over_r r0
-        A0 = math.pi * r0 * r0
-        beta = 4 / 3 * math.sqrt(math.pi) * E * (h_over_r * r0) / A0
-        r_new = (math.sqrt(math.pi) * rm - (p_mean - p_ext) / beta) / math.sqrt(math.pi)
-        if abs(r_new - r0) < 1e-12:
-            break
-        r0 = r_new
-    return math.pi * r0 * r0
 
 
 @dataclass
@@ -95,8 +84,10 @@ def cf_flows(factual: Patient, cf_map: float, mode: str = "classic", cfg: dict |
 class CarotidModel:
     def __init__(self, pt: Patient, cfg: dict | None = None, shape=None, dx: float = 2e-3,
                  q_ica_mls: float | None = None, q_eca_mls: float | None = None, geom: dict | None = None):
-        """geom: unstressed geometry (r0, h0, length) of a factual model, kept under do() so the lumen
-        follows the counterfactual pressure; E is still taken from pt."""
+        """The tube law is referenced to the end-diastolic state, as in Boileau et al. (2015):
+        p = p_ref + beta (sqrt(A) - sqrt(A_ref)), with p_ref = DBP, A_ref from the SCM diameter (taken as
+        end-diastolic) and h = cIMT. geom: reference state of a factual model ({"p_ref": ..., "cca": {...},
+        ...}), kept under do() so the lumen follows the counterfactual pressure; E is still taken from pt."""
         self.cfg = cfg = cfg or load_config()
         self.pt = pt
         t, s = shape if shape is not None else load_shape()
@@ -105,9 +96,10 @@ class CarotidModel:
         q_eca = pt.q_cca_mls * (1 - pt.ica_fraction) if q_eca_mls is None else q_eca_mls
         self.q = {"ica": q_ica * 1e-6, "eca": q_eca * 1e-6}
         self.q_mean = self.q["ica"] + self.q["eca"]
-        self.inflow = periodic_interp(t, s * self.q_mean)
+        self.table = (t, s * self.q_mean)
+        self.inflow = periodic_interp(*self.table)
         self.blood = Blood(cfg["blood_density"]["value"], pt.mu_mpas * 1e-3)
-        self.p_ext, self.p_out = cfg["p_ext"]["value"], cfg["p_out"]["value"]
+        self.p_out = cfg["p_out"]["value"]
         self.p_mean = pt.map * MMHG
         self.dx = dx
 
@@ -118,13 +110,14 @@ class CarotidModel:
         d["ica"] = d["cca"] * cfg["ica_cca_diameter_ratio"]["value"]
         d["eca"] = d["ica"] * cfg["eca_ica_diameter_ratio"]["value"]
         if geom is not None:
-            self.geom = {n: {**g, "E": E} for n, g in geom.items()}
+            self.p_ext = geom["p_ref"]
+            self.geom = {"p_ref": geom["p_ref"], **{n: {**geom[n], "E": E} for n in SEGMENTS}}
             return
-        self.geom = {}
-        for n in ("cca", "ica", "eca"):
-            A0 = a0_from_mean_diameter(d[n], self.p_mean, E, h_over_r, self.p_ext)
-            r0 = math.sqrt(A0 / math.pi)
-            self.geom[n] = dict(length=cfg[f"length_{n}"]["value"], r0=r0, E=E, h0=h_over_r * r0)
+        self.p_ext = pt.dbp * MMHG
+        self.geom = {"p_ref": self.p_ext}
+        for n in SEGMENTS:
+            r = d[n] / 2
+            self.geom[n] = dict(length=cfg[f"length_{n}"]["value"], r0=r, E=E, h0=h_over_r * r)
 
     def _r1(self, n: str) -> float:
         g = self.geom[n]
@@ -133,7 +126,7 @@ class CarotidModel:
         c = math.sqrt(seg.beta / (2 * self.blood.rho)) * A ** 0.25
         return self.blood.rho * c / A
 
-    def build(self, c_total: float) -> Network:
+    def build(self, c_total: float, engine: str = "jit"):
         gam = self.cfg["gamma_profile"]["value"]
         segs = [Segment("cca", gamma=gam, **self.geom["cca"])]
         for n in ("ica", "eca"):
@@ -143,11 +136,14 @@ class CarotidModel:
                 raise ValueError(f"{n}: characteristic impedance exceeds total resistance")
             segs.append(Segment(n, gamma=gam, windkessel=(r1, rt - r1, c_total * self.q[n] / self.q_mean),
                                 **self.geom[n]))
+        if engine == "jit":
+            return FastNetwork(segs, {"cca": ["ica", "eca"]}, "cca", self.table, self.blood, dx=self.dx,
+                               p_ext=self.p_ext, p_out=self.p_out, p_init=self.p_mean)
         return Network(segs, {"cca": ["ica", "eca"]}, "cca", self.inflow, self.blood, dx=self.dx,
                        p_ext=self.p_ext, p_out=self.p_out, p_init=self.p_mean)
 
-    def simulate(self, c_total: float, tol: float = 1e-3) -> dict:
-        net = self.build(c_total)
+    def simulate(self, c_total: float, tol: float = 1e-3, engine: str = "jit") -> dict:
+        net = self.build(c_total, engine)
         probes = {"cca_in": Probe("cca", 0.0), "cca_mid": Probe("cca", 0.5), "ica_out": Probe("ica", 1.0),
                   "eca_out": Probe("eca", 1.0), "ica_in": Probe("ica", 0.0)}
         cycles = net.run_periodic(self.period, list(probes.values()), tol=tol)
@@ -182,7 +178,10 @@ class CarotidModel:
 def summary(sim: dict, period: float) -> dict:
     """Clinical summaries of one simulated cycle."""
     def mean(a, k):
-        return float(np.trapezoid(a[k], a["t"]) / period)
+        t = a["t"]
+        if np.allclose(np.diff(t), t[1] - t[0]) and abs(t[-1] + (t[1] - t[0]) - period) < 1e-9:
+            return float(np.mean(a[k]))          # uniform grid over exactly one period
+        return float(np.trapezoid(a[k], t) / period)
     cin, ica, eca = sim["cca_in"], sim["ica_in"], sim["eca_out"]
     A = sim["cca_mid"]["a"]
     return {

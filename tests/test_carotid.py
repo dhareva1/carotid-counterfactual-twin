@@ -11,14 +11,12 @@ PT = carotid.Patient(d_cca_mm=7.2, E_kpa=850.0, cimt_mm=0.75, mu_mpas=3.8, q_cca
 SHAPE = (np.linspace(0, 1.0, 101), 1 + 0.6 * np.sin(2 * np.pi * np.linspace(0, 1.0, 101)))
 
 
-def test_unstressed_area_reproduces_diameter_at_mean_pressure():
-    p = 93 * carotid.MMHG
-    A0 = carotid.a0_from_mean_diameter(7.2e-3, p, 850e3, 0.2, 0.0)
-    r0 = math.sqrt(A0 / math.pi)
-    seg = Segment("s", 0.1, r0, 850e3, 0.2 * r0)
-    A = (p / seg.beta + math.sqrt(A0)) ** 2
-    assert 2 * math.sqrt(A / math.pi) == pytest.approx(7.2e-3, rel=1e-9)
-    assert r0 < 3.6e-3
+def test_reference_state_is_end_diastolic():
+    m = carotid.CarotidModel(PT, shape=SHAPE, dx=4e-3)
+    assert m.p_ext == pytest.approx(PT.dbp * carotid.MMHG)
+    assert 2 * m.geom["cca"]["r0"] == pytest.approx(PT.d_cca_mm * 1e-3)
+    assert m.geom["cca"]["h0"] == pytest.approx(PT.cimt_mm * 1e-3)
+    assert m.geom["ica"]["h0"] / m.geom["ica"]["r0"] == pytest.approx(m.geom["cca"]["h0"] / m.geom["cca"]["r0"])
 
 
 def test_autoregulation_modes():
@@ -47,10 +45,10 @@ def test_model_conserves_flow_and_hits_mean_pressure():
     assert s2["p_sys_mmhg"] - s2["p_dia_mmhg"] < s["p_sys_mmhg"] - s["p_dia_mmhg"]
 
 
-def test_counterfactual_keeps_unstressed_geometry():
+def test_counterfactual_keeps_reference_state():
     m = carotid.CarotidModel(PT, shape=SHAPE, dx=4e-3)
-    low = carotid.Patient(**{**PT.__dict__, "map": 83.0})
+    low = carotid.Patient(**{**PT.__dict__, "map": 83.0, "dbp": 65.0})
     mc = carotid.CarotidModel(low, shape=SHAPE, dx=4e-3, geom=m.geom)
-    assert mc.geom["cca"]["r0"] == m.geom["cca"]["r0"]
+    assert mc.geom["cca"]["r0"] == m.geom["cca"]["r0"] and mc.p_ext == m.p_ext
     fresh = carotid.CarotidModel(low, shape=SHAPE, dx=4e-3)
-    assert fresh.geom["cca"]["r0"] > m.geom["cca"]["r0"]     # re-anchoring would inflate A0 at lower pressure
+    assert fresh.p_ext < m.p_ext                       # re-anchoring would move the reference state
