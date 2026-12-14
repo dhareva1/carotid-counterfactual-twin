@@ -2,7 +2,7 @@
 
 Code for a physics-based counterfactual digital twin of the carotid artery. A structural causal model maps routine clinical risk factors to blood, wall and pressure properties. A pulsatile 1D model with a CFD-trained stenosis surrogate turns those properties into ΔP, flow, PSV and wall shear stress in physical units. Every per-patient counterfactual is reported with a 90% interval.
 
-> **Status (2026-12-14):** S1 done: 694 Cyprus patients read, 29 with at least one imputed value, MICE m = 20 with predictive mean matching (`results/s1b_diagnostics.md`). S2 done (`results/s2_report.md`): cIMT equation fitted on CUBS, plaque/stenosis calibrated to Johri et al. 2025 and de Weerd et al. 2010; S2b sourced the priors (16 sourced, 2 derived, 2 assumed and varied in S5; Hct by sex still to be checked against the paper's table). S3–S6 are planned; see `docs/plan.md`.
+> **Status (2026-12-14):** S1 done: 694 Cyprus patients read, 29 with at least one imputed value, MICE m = 20 with predictive mean matching (`results/s1b_diagnostics.md`). S2 done (`results/s2_report.md`): cIMT equation fitted on CUBS, plaque/stenosis calibrated to Johri et al. 2026 and de Weerd et al. 2010; S2b sourced the priors (16 sourced, 2 derived, 2 assumed and varied in S5; Hct by sex still to be checked against the paper's table). S3–S6 are planned; see `docs/plan.md`.
 
 ## Pipeline
 

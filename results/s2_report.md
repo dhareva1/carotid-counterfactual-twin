@@ -21,8 +21,8 @@ a0 = -0.645, a_age = +0.386 per decade, a_male = +0.248, kappa = 0.254 (stenosis
 
 | Target | Source | Published | Model |
 |---|---|---|---|
-| plaque, 18–45 y | Johri et al. 2025, J Clin Lipidol, doi:10.1016/j.jacl.2025.10.069 (pooled 5.2%, 95% CI 2.4-8.9) | 5.2% | 6.2% |
-| plaque, 50–65 y | Johri et al. 2025 (30.3%, 95% CI 21.8-39.4) | 30.3% | 27.3% |
+| plaque, 18–45 y | Johri et al. 2026, J Clin Lipidol 20:250, doi:10.1016/j.jacl.2025.10.069 (pooled 5.2%, 95% CI 2.4-8.9) | 5.2% | 6.2% |
+| plaque, 50–65 y | Johri et al. 2026 (30.3%, 95% CI 21.8-39.4) | 30.3% | 27.3% |
 | stenosis ≥ 50%, men 40–50 y | de Weerd et al. 2010, Stroke 41:1294: men < 50 y, 0.2% (0.0-0.4) | 0.2% | 0.2% |
 | stenosis ≥ 50%, men 80–90 y | de Weerd et al. 2010: men >= 80 y, 7.5% (5.2-10.5) | 7.5% | 8.2% |
 | stenosis ≥ 50%, women 80–90 y | de Weerd et al. 2010: women >= 80 y, 5.0% (3.1-7.5) | 5.0% | 5.0% |

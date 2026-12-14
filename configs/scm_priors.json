@@ -37,8 +37,8 @@
   "status": "calibrated",
   "b_imt": {"value": 0.20, "status": "derived", "source": "Tschiderer et al. 2023, J Am Heart Assoc 12:e027657, doi:10.1161/JAHA.122.027657 (IPD meta-analysis, 20 cohorts): OR 1.40 per SD of CCA-IMT for incident plaque, adjusted for age and sex; probit slope ln(1.40)/1.70 = 0.198 = b/sqrt(1-b^2), so b = 0.19. Incident, not prevalent plaque, so a lower bound; S5 varies b over 0.2-0.5"},
   "targets_plaque": [
-   {"age_lo": 18, "age_hi": 45, "prevalence": 0.052, "source": "Johri et al. 2025, J Clin Lipidol, doi:10.1016/j.jacl.2025.10.069 (pooled 5.2%, 95% CI 2.4-8.9)"},
-   {"age_lo": 50, "age_hi": 65, "prevalence": 0.303, "source": "Johri et al. 2025 (30.3%, 95% CI 21.8-39.4)"}
+   {"age_lo": 18, "age_hi": 45, "prevalence": 0.052, "source": "Johri et al. 2026, J Clin Lipidol 20:250, doi:10.1016/j.jacl.2025.10.069 (pooled 5.2%, 95% CI 2.4-8.9)"},
+   {"age_lo": 50, "age_hi": 65, "prevalence": 0.303, "source": "Johri et al. 2026 (30.3%, 95% CI 21.8-39.4)"}
   ],
   "targets_stenosis50": [
    {"age_lo": 40, "age_hi": 50, "male": 1, "prevalence": 0.002, "source": "de Weerd et al. 2010, Stroke 41:1294: men < 50 y, 0.2% (0.0-0.4)"},

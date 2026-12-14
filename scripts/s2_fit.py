@@ -6,7 +6,7 @@ Usage:
 1. cIMT equation: OLS of log cIMT on the CUBS covariates in each of the m imputed sets,
    pooled with Rubin's rules.
 2. Plaque/stenosis liability: a0, a_age, a_male, kappa fitted to the published prevalence
-   targets in configs/scm_priors.json (Johri et al. 2025; de Weerd et al. 2010).
+   targets in configs/scm_priors.json (Johri et al. 2026; de Weerd et al. 2010).
 3. Checks: hold-out target (Song et al. 2020), and the model-implied plaque prevalence in
    CUBS by age band and sex using each patient's abducted cIMT residual (E6).
 
