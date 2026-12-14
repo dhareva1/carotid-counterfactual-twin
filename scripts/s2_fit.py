@@ -109,7 +109,7 @@ def main() -> int:
     lines += ["## Plaque and stenosis liability (calibrated)", "",
               f"a0 = {pl['a0']:+.3f}, a_age = {pl['a_age']:+.3f} per decade, a_male = {pl['a_male']:+.3f}, "
               f"kappa = {pl['kappa']:.3f} (stenosis ≥ 50% when L ≥ {0.5 / pl['kappa']:.2f}); "
-              f"b_imt = {pl['b_imt']['value']} (to_verify).", "",
+              f"b_imt = {pl['b_imt']['value']} ({pl['b_imt']['status']}).", "",
               "| Target | Source | Published | Model |", "|---|---|---|---|"]
     for t in pl["targets_plaque"]:
         p = scm.band_prevalence(P, t["age_lo"], t["age_hi"], 0.5)
@@ -157,6 +157,8 @@ def main() -> int:
     for k, v in raw.items():
         if k.startswith("_") or not isinstance(v, dict):
             continue
+        if "status" not in v:
+            continue
         if k == "plaque":
             lines.append(f"| plaque.b_imt | {v['b_imt']['value']} | {v['b_imt']['status']} | {v['b_imt']['source']} |")
             lines.append(f"| plaque a0, a_age, a_male, kappa | see above | calibrated | targets above |")
@@ -164,12 +166,23 @@ def main() -> int:
         val = v.get("value", "")
         if "sd" in v:
             val = f"{val} ± {v['sd']}"
+        if "quantiles" in v:
+            val = "P5–P95 " + "/".join(f"{q:g}" for q in v["quantiles"])
         if k == "d_cca":
             val = f"{v['mean_lo']}–{v['mean_hi']} mm"
         lines.append(f"| {k} | {val} | {v.get('status', '')} | {v.get('source', '')} |")
-    n_tv = sum(1 for k, v in raw.items() if isinstance(v, dict) and v.get("status") == "to_verify") + 1
-    lines += ["", f"{n_tv} parameters are still `to_verify`. Results that depend on them must not be reported "
-              "until each has a journal source; until then they enter the S5 Sobol analysis as uncertain inputs."]
+    from collections import Counter
+    stats = Counter(v.get("status") for k, v in raw.items()
+                    if isinstance(v, dict) and v.get("status") and k not in ("plaque", "cimt"))
+    stats[raw["plaque"]["b_imt"]["status"]] += 1
+    checks = [k for k, v in raw.items() if isinstance(v, dict) and v.get("check")]
+    lines += ["", "Prior status counts (excluding the fitted cIMT and calibrated plaque parameters): "
+              + ", ".join(f"{s} {n}" for s, n in sorted(stats.items())) + "."]
+    if stats.get("to_verify"):
+        lines.append(f"{stats['to_verify']} parameters are still `to_verify`; results that depend on them must not be reported.")
+    if checks:
+        lines.append("Values still to be checked against the paper's own table: " + ", ".join(checks) + ".")
+    lines.append("`assumed` parameters (no published effect size) are fixed at 0 here and varied in the S5 Sobol analysis.")
     (res / "s2_report.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     return 0

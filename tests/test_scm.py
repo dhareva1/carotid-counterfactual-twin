@@ -57,3 +57,13 @@ def test_band_prevalence_monotone_in_age(P):
 def test_diameter_follows_yin_endpoints(P):
     assert scm.d_cca_mean_sd(P, 45, 1)[0] == pytest.approx(6.65 + 0.175)
     assert scm.d_cca_mean_sd(P, 90, 0) == pytest.approx((7.99 - 0.175, 1.04))
+
+
+def test_bp_lower_without_hypertension_at_every_percentile(P):
+    pz = P["bp_quantile_p"]["value"]
+    # linear tails cross near z = -3.4 (SBP about 73 mmHg), so the check stops at |z| = 3.3
+    for z in np.linspace(-3.3, 3.3, 67):
+        assert (scm.quantile_from_z(pz, P["sbp_hypertensive"]["quantiles"], z)
+                > scm.quantile_from_z(pz, P["sbp_normotensive"]["quantiles"], z))
+    # the published percentiles are reproduced at the knots
+    assert abs(scm.quantile_from_z(pz, P["sbp_normotensive"]["quantiles"], 0.0) - 119.5) < 1e-9

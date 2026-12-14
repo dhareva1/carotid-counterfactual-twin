@@ -6,7 +6,7 @@ hypertension, diabetes, egfr, apob_apoa1. Mediators, each with its own exogenous
     cimt     <- age, sex, hypertension, diabetes, smoking, apob_apoa1, egfr   (observed: U abducted exactly)
     hct      <- sex, smoking
     mu_inf   <- hct, diabetes                       (Pries et al. 1992, large-tube limit)
-    sbp, dbp <- hypertension
+    sbp, dbp <- hypertension                        (Wright et al. 2011 percentiles, Gaussian copula)
     E        <- age, MAP                             (literature slopes)
     q_cca    <- bmi
     d_cca    <- age, sex                             (Yin et al. 2024)
@@ -27,6 +27,7 @@ import math
 from pathlib import Path
 
 import numpy as np
+from scipy.stats import norm
 
 ROOT = Path(__file__).resolve().parents[2]
 NOISES = ["imt", "hct", "mu", "bp1", "bp2", "E", "q", "d", "p"]
@@ -50,6 +51,17 @@ def cimt_design(x: dict) -> np.ndarray:
     """Covariate row of the cIMT equation (order = CIMT_TERMS)."""
     return np.array([1.0, (x["age"] - 60) / 10, float(x["sex"] == 1), x["hypertension"],
                      x["diabetes"], x["smoking"], x["apob_apoa1"] - 0.85, (x["egfr"] - 80) / 10])
+
+
+def quantile_from_z(p: list[float], q: list[float], z: float) -> float:
+    """Value at normal score z of a distribution given by percentiles q at probabilities p:
+    piecewise linear in normal-score space, extended linearly beyond the end knots."""
+    zk = norm.ppf(p)
+    if z <= zk[0]:
+        return q[0] + (q[1] - q[0]) / (zk[1] - zk[0]) * (z - zk[0])
+    if z >= zk[-1]:
+        return q[-1] + (q[-1] - q[-2]) / (zk[-1] - zk[-2]) * (z - zk[-1])
+    return float(np.interp(z, zk, q))
 
 
 def eta_rel_large_tube(hct: float) -> float:
@@ -103,8 +115,9 @@ def mediators(P: dict, x: dict, U: dict, keep: dict | None = None) -> dict:
     grp = "hypertensive" if x["hypertension"] >= 0.5 else "normotensive"
     s, d = P[f"sbp_{grp}"], P[f"dbp_{grp}"]
     rho = P["bp_correlation"]["value"]
-    out["sbp"] = s["value"] + s["sd"] * U["bp1"]
-    out["dbp"] = d["value"] + d["sd"] * (rho * U["bp1"] + math.sqrt(1 - rho ** 2) * U["bp2"])
+    pz = P["bp_quantile_p"]["value"]
+    out["sbp"] = quantile_from_z(pz, s["quantiles"], U["bp1"])
+    out["dbp"] = quantile_from_z(pz, d["quantiles"], rho * U["bp1"] + math.sqrt(1 - rho ** 2) * U["bp2"])
     out["map"] = out["dbp"] + (out["sbp"] - out["dbp"]) / 3
 
     out["E_kpa"] = P["wall_e_ref"]["value"] * math.exp(
