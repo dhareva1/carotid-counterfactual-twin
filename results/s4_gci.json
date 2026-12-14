@@ -1,0 +1,371 @@
+[
+ {
+  "base": "s0.700_L2.00_Re400_kOmegaSST_f1",
+  "runs": [
+   {
+    "case": {
+     "diameter": 0.0052,
+     "nascet": 0.7,
+     "length_ratio": 2.0,
+     "re_d": 400.0,
+     "model": "kOmegaSST",
+     "density": 1060.0,
+     "viscosity": 0.0035,
+     "refine": 1.0,
+     "up_d": 5.0,
+     "near_d": 8.0,
+     "far_d": 17.0
+    },
+    "tag": "s0.700_L2.00_Re400_kOmegaSST_f1",
+    "flow": 5.394055310880589e-06,
+    "re_throat": 1333.333333333333,
+    "u_max": 3.219535732,
+    "x_u_max": 0.03137199018,
+    "y_plus_max": 0.3154126088,
+    "iterations": 911,
+    "converged": true,
+    "residuals": {
+     "Ux": 2.088283588e-07,
+     "Uy": 4.524586259e-07,
+     "p": 9.987556767e-07,
+     "omega": 1.895301631e-09,
+     "k": 8.34097381e-07
+    },
+    "dp_total": 4187.8106876352185,
+    "dp_excess": 4056.516727603958,
+    "dp_poiseuille_ref": 131.2939600312605,
+    "x_a": 0.0156,
+    "x_b": 0.1404
+   },
+   {
+    "case": {
+     "diameter": 0.0052,
+     "nascet": 0.7,
+     "length_ratio": 2.0,
+     "re_d": 400.0,
+     "model": "kOmegaSST",
+     "density": 1060.0,
+     "viscosity": 0.0035,
+     "refine": 1.5,
+     "up_d": 5.0,
+     "near_d": 8.0,
+     "far_d": 17.0
+    },
+    "tag": "s0.700_L2.00_Re400_kOmegaSST_f1.5",
+    "flow": 5.394055310880589e-06,
+    "re_throat": 1333.333333333333,
+    "u_max": 3.218818874,
+    "x_u_max": 0.03137241574,
+    "y_plus_max": 0.2113584033,
+    "iterations": 1404,
+    "converged": true,
+    "residuals": {
+     "Ux": 1.360053117e-06,
+     "Uy": 1.13958468e-06,
+     "p": 6.770536491e-07,
+     "omega": 1.952291701e-08,
+     "k": 9.890865055e-07
+    },
+    "dp_total": 4188.3105519981555,
+    "dp_excess": 4057.016591966895,
+    "dp_poiseuille_ref": 131.2939600312605,
+    "x_a": 0.0156,
+    "x_b": 0.1404
+   },
+   {
+    "case": {
+     "diameter": 0.0052,
+     "nascet": 0.7,
+     "length_ratio": 2.0,
+     "re_d": 400.0,
+     "model": "kOmegaSST",
+     "density": 1060.0,
+     "viscosity": 0.0035,
+     "refine": 2.25,
+     "up_d": 5.0,
+     "near_d": 8.0,
+     "far_d": 17.0
+    },
+    "tag": "s0.700_L2.00_Re400_kOmegaSST_f2.25",
+    "flow": 5.394055310880589e-06,
+    "re_throat": 1333.333333333333,
+    "u_max": 3.218401977,
+    "x_u_max": 0.03135352148,
+    "y_plus_max": 0.1413205847,
+    "iterations": 2638,
+    "converged": true,
+    "residuals": {
+     "Ux": 1.18295846e-06,
+     "Uy": 1.06928295e-06,
+     "p": 3.678019642e-07,
+     "omega": 7.778241369e-09,
+     "k": 9.998633368e-07
+    },
+    "dp_total": 4188.824306067002,
+    "dp_excess": 4057.5303460357413,
+    "dp_poiseuille_ref": 131.2939600312605,
+    "x_a": 0.0156,
+    "x_b": 0.1404
+   }
+  ],
+  "dp_excess": {
+   "p": 0.06759619417888998,
+   "f_ext": 4076.019387632568,
+   "ea21": 0.00012661743105593334,
+   "gci_fine": 0.0056959036717001785,
+   "oscillatory": false
+  },
+  "u_max": {
+   "p": 1.3368316381263219,
+   "f_ext": 3.2178225579801643,
+   "ea21": 0.00012953540389899754,
+   "gci_fine": 0.00022504142738252297,
+   "oscillatory": false
+  }
+ },
+ {
+  "base": "s0.500_L2.00_Re400_laminar_f1",
+  "runs": [
+   {
+    "case": {
+     "diameter": 0.0052,
+     "nascet": 0.5,
+     "length_ratio": 2.0,
+     "re_d": 400.0,
+     "model": "laminar",
+     "density": 1060.0,
+     "viscosity": 0.0035,
+     "refine": 1.0,
+     "up_d": 5.0,
+     "near_d": 8.0,
+     "far_d": 17.0
+    },
+    "tag": "s0.500_L2.00_Re400_laminar_f1",
+    "flow": 5.394055310880589e-06,
+    "re_throat": 800.0,
+    "u_max": 1.21405931,
+    "x_u_max": 0.03180178091,
+    "y_plus_max": null,
+    "iterations": 1944,
+    "converged": true,
+    "residuals": {
+     "Ux": 5.97859148e-09,
+     "Uy": 5.608419234e-08,
+     "p": 9.948949649e-07
+    },
+    "dp_total": 441.05352275742575,
+    "dp_excess": 309.75956272616526,
+    "dp_poiseuille_ref": 131.2939600312605,
+    "x_a": 0.0156,
+    "x_b": 0.1404
+   },
+   {
+    "case": {
+     "diameter": 0.0052,
+     "nascet": 0.5,
+     "length_ratio": 2.0,
+     "re_d": 400.0,
+     "model": "laminar",
+     "density": 1060.0,
+     "viscosity": 0.0035,
+     "refine": 1.5,
+     "up_d": 5.0,
+     "near_d": 8.0,
+     "far_d": 17.0
+    },
+    "tag": "s0.500_L2.00_Re400_laminar_f1.5",
+    "flow": 5.394055310880589e-06,
+    "re_throat": 800.0,
+    "u_max": 1.214207496,
+    "x_u_max": 0.03183210398,
+    "y_plus_max": null,
+    "iterations": 1091,
+    "converged": true,
+    "residuals": {
+     "Ux": 4.47854893e-07,
+     "Uy": 2.293495718e-07,
+     "p": 9.960336594e-07
+    },
+    "dp_total": 440.8398819716156,
+    "dp_excess": 309.54592194035513,
+    "dp_poiseuille_ref": 131.2939600312605,
+    "x_a": 0.0156,
+    "x_b": 0.1404
+   },
+   {
+    "case": {
+     "diameter": 0.0052,
+     "nascet": 0.5,
+     "length_ratio": 2.0,
+     "re_d": 400.0,
+     "model": "laminar",
+     "density": 1060.0,
+     "viscosity": 0.0035,
+     "refine": 2.25,
+     "up_d": 5.0,
+     "near_d": 8.0,
+     "far_d": 17.0
+    },
+    "tag": "s0.500_L2.00_Re400_laminar_f2.25",
+    "flow": 5.394055310880589e-06,
+    "re_throat": 800.0,
+    "u_max": 1.214287194,
+    "x_u_max": 0.03185242595,
+    "y_plus_max": null,
+    "iterations": 1687,
+    "converged": true,
+    "residuals": {
+     "Ux": 2.686878835e-06,
+     "Uy": 8.094071896e-07,
+     "p": 9.985298097e-07
+    },
+    "dp_total": 439.9865477746632,
+    "dp_excess": 308.6925877434027,
+    "dp_poiseuille_ref": 131.2939600312605,
+    "x_a": 0.0156,
+    "x_b": 0.1404
+   }
+  ],
+  "dp_excess": {
+   "p": 3.4154732417241203,
+   "f_ext": 308.4075965504029,
+   "ea21": 0.002764349488241446,
+   "gci_fine": 0.0011540250896659155,
+   "oscillatory": false
+  },
+  "u_max": {
+   "p": 1.5296599822849692,
+   "f_ext": 1.214379936833839,
+   "ea21": 6.563356707849907e-05,
+   "gci_fine": 9.547044790709089e-05,
+   "oscillatory": false
+  }
+ },
+ {
+  "base": "s0.850_L1.50_Re200_kOmegaSST_f1",
+  "runs": [
+   {
+    "case": {
+     "diameter": 0.0052,
+     "nascet": 0.85,
+     "length_ratio": 1.5,
+     "re_d": 200.0,
+     "model": "kOmegaSST",
+     "density": 1060.0,
+     "viscosity": 0.0035,
+     "refine": 1.0,
+     "up_d": 5.0,
+     "near_d": 8.0,
+     "far_d": 17.0
+    },
+    "tag": "s0.850_L1.50_Re200_kOmegaSST_f1",
+    "flow": 2.6970276554402943e-06,
+    "re_throat": 1333.333333333333,
+    "u_max": 6.457985938,
+    "x_u_max": 0.02994343269,
+    "y_plus_max": 0.3194857276,
+    "iterations": 741,
+    "converged": true,
+    "residuals": {
+     "Ux": 5.580198716e-06,
+     "Uy": 9.558670256e-06,
+     "p": 9.802969243e-07,
+     "omega": 1.590663188e-08,
+     "k": 6.644489495e-06
+    },
+    "dp_total": 18687.74433901425,
+    "dp_excess": 18623.46500441561,
+    "dp_poiseuille_ref": 64.27933459863794,
+    "x_a": 0.0156,
+    "x_b": 0.13779999999999998,
+    "seconds": 119.54956293106079
+   },
+   {
+    "case": {
+     "diameter": 0.0052,
+     "nascet": 0.85,
+     "length_ratio": 1.5,
+     "re_d": 200.0,
+     "model": "kOmegaSST",
+     "density": 1060.0,
+     "viscosity": 0.0035,
+     "refine": 1.5,
+     "up_d": 5.0,
+     "near_d": 8.0,
+     "far_d": 17.0
+    },
+    "tag": "s0.850_L1.50_Re200_kOmegaSST_f1.5",
+    "flow": 2.6970276554402943e-06,
+    "re_throat": 1333.333333333333,
+    "u_max": 6.448408116,
+    "x_u_max": 0.02995783663,
+    "y_plus_max": 0.2138866047,
+    "iterations": 1263,
+    "converged": true,
+    "residuals": {
+     "Ux": 4.974513242e-06,
+     "Uy": 8.206620498e-06,
+     "p": 9.971988339e-07,
+     "omega": 3.242734109e-08,
+     "k": 5.877716447e-06
+    },
+    "dp_total": 18741.14146766595,
+    "dp_excess": 18676.862133067312,
+    "dp_poiseuille_ref": 64.27933459863794,
+    "x_a": 0.0156,
+    "x_b": 0.13779999999999998,
+    "seconds": 463.05251002311707
+   },
+   {
+    "case": {
+     "diameter": 0.0052,
+     "nascet": 0.85,
+     "length_ratio": 1.5,
+     "re_d": 200.0,
+     "model": "kOmegaSST",
+     "density": 1060.0,
+     "viscosity": 0.0035,
+     "refine": 2.25,
+     "up_d": 5.0,
+     "near_d": 8.0,
+     "far_d": 17.0
+    },
+    "tag": "s0.850_L1.50_Re200_kOmegaSST_f2.25",
+    "flow": 2.6970276554402943e-06,
+    "re_throat": 1333.333333333333,
+    "u_max": 6.444464794,
+    "x_u_max": 0.02997688183,
+    "y_plus_max": 0.1430969212,
+    "iterations": 2298,
+    "converged": true,
+    "residuals": {
+     "Ux": 4.011394965e-06,
+     "Uy": 8.630443745e-06,
+     "p": 9.923947838e-07,
+     "omega": 9.470002783e-09,
+     "k": 5.884132353e-06
+    },
+    "dp_total": 18769.30745925605,
+    "dp_excess": 18705.028124657412,
+    "dp_poiseuille_ref": 64.27933459863794,
+    "x_a": 0.0156,
+    "x_b": 0.13779999999999998,
+    "seconds": 1491.2748188972473
+   }
+  ],
+  "dp_excess": {
+   "p": 1.577550528934805,
+   "f_ext": 18736.470349409978,
+   "ea21": 0.001505797874367852,
+   "gci_fine": 0.002101188016333133,
+   "oscillatory": false
+  },
+  "u_max": {
+   "p": 2.1886635482978183,
+   "f_ext": 6.4417050480783224,
+   "ea21": 0.0006118928609357644,
+   "gci_fine": 0.0005352938548610169,
+   "oscillatory": false
+  }
+ }
+]
