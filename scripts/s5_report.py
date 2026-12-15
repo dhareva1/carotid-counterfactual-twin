@@ -105,6 +105,26 @@ def main(argv=None) -> int:
         summary["E3"].setdefault(lab, {})["n"] = int(aff[:, r].sum())
     L.append("")
 
+    # ---- by autoregulation mode (structural uncertainty)
+    f_names = [str(x) for x in main_run["factors"]]
+    am = main_run["theta_unit"][:, :, f_names.index("autoregulation")]
+    modes = cfg["factors"]["autoregulation"]["values"]
+    mode_idx = np.minimum((am * len(modes)).astype(int), len(modes) - 1)
+    L += ["By autoregulation mode (cohort median of per-patient median over the draws with that mode; affected patients):", "",
+          "| Intervention | Output | " + " | ".join(modes) + " |", "|---|---|" + "---|" * len(modes)]
+    summary["E3_by_autoregulation"] = {}
+    for lab in ("bp/acute", "all/acute"):
+        r = rows.index(lab)
+        for o in ("q_ica_mls", "q_bed_mls", "cca_tawss_pa"):
+            cells = []
+            for mi, mname in enumerate(modes):
+                Em = np.where((mode_idx == mi)[:, :, None, None], E, np.nan)
+                v = cohort_medians(Em)[r, k[o]]
+                cells.append(fmt(v, 3))
+                summary["E3_by_autoregulation"].setdefault(lab, {}).setdefault(o, {})[mname] = float(v)
+            L.append(f"| {lab} | {LABEL[o]} | " + " | ".join(cells) + " |")
+    L.append("")
+
     # ---- stenosis subgroup
     nas = Y[:, :, 0, k["nascet"]]
     has = nas >= cfg["min_nascet"]["value"]
@@ -189,28 +209,78 @@ def main(argv=None) -> int:
         L.append("")
         summary["E5"] = {"file": Path(sob[-1]).name}
 
+    # ---- sensitivity to the calibration flags
+    keep = (cf == 0)[:, :, None, None]
+    med_ok = cohort_medians(np.where(keep, E, np.nan))
+    worst = []
+    for r in range(len(rows)):
+        for o in rep:
+            a, b = med[r, k[o]], med_ok[r, k[o]]
+            if np.isfinite(a) and np.isfinite(b):
+                worst.append((abs(a - b), rows[r], o, a, b))
+    worst.sort(reverse=True)
+    if worst:
+        d, lab, o, a, b = worst[0]
+        L += [f"Leaving out the flagged draws changes the cohort medians of E3 by at most {d:.3g} "
+              f"({lab}, {LABEL[o]}: {a:.3g} → {b:.3g}).", ""]
+        summary["flag_sensitivity_max"] = float(d)
+
     # ---- gate
     tol = cfg["gate"]
-    def close(a, b, o):
+    rng = np.random.default_rng(0)
+
+    def ok(a, b, o):
+        if not (np.isfinite(a) or np.isfinite(b)):
+            return True                                    # no affected patient in either
+        if not (np.isfinite(a) and np.isfinite(b)):
+            return False
         return abs(a - b) <= max(tol["abs"][o], tol["rel"] * max(abs(a), abs(b)))
-    L += ["## S5 gate: stability", ""]
+
+    def n_bad(m1, m2):
+        return [(rows[r], o) for r in range(len(rows)) for o in rep if not ok(m1[r, k[o]], m2[r, k[o]], o)]
+
+    L += ["## S5 gate: stability", "",
+          "Seeds: cohort medians of independent Monte Carlo runs agree within the tolerance (Monte Carlo precision). "
+          "MICE: the cohort medians from draws with MICE sets 0–9 and 10–19 differ no more than those of random "
+          "half-splits of the same draws (95th percentile of 200 splits), i.e. no dependence on the imputation "
+          "beyond Monte Carlo noise.", ""]
     checks = []
     if len(R) > 1:
         same = all(np.array_equal(r["patients"], main_run["patients"]) for r in R)
         meds = [cohort_medians(effects(r["Y"])) for r in R]
-        bad = [(rows[r], o) for r in range(len(rows)) for o in rep
-               if not all(close(m[r, k[o]], meds[0][r, k[o]], o) for m in meds[1:])]
-        checks.append(("seeds", same and not bad, f"{len(R)} seeds; {len(bad)} of {len(rows) * len(rep)} cohort medians outside tolerance" + (f": {bad[:4]}" if bad else "")))
+        bad = sorted({b for m in meds[1:] for b in n_bad(meds[0], m)})
+        checks.append(("seeds", same and not bad, f"{len(R)} seeds × {n_draw} draws; {len(bad)} of {len(rows) * len(rep)} "
+                       "cohort medians outside tolerance" + (f", e.g. {bad[:3]}" if bad else "")))
+    # Monte Carlo standard error of the cohort medians (bootstrap over draws) and the draws needed
+    boots = []
+    for _ in range(50):
+        idx = rng.integers(0, n_draw, n_draw)
+        boots.append(cohort_medians(E[:, idx]))
+    se = np.nanstd(np.array(boots), axis=0)
+    need = 0
+    for r in range(len(rows)):
+        for o in rep:
+            t = max(tol["abs"][o], tol["rel"] * abs(med[r, k[o]])) if np.isfinite(med[r, k[o]]) else np.inf
+            if np.isfinite(se[r, k[o]]) and se[r, k[o]] > 0:
+                need = max(need, int(np.ceil(n_draw * (2 * se[r, k[o]] * np.sqrt(2) / t) ** 2)))
+    summary["mc_draws_needed"] = need
     ms = np.floor(main_run["theta_unit"][:, :, -1] * uq.N_MICE)
-    halves = []
-    for lo_set, hi_set in ((0, 9), (10, 19)):
-        mask = (ms >= lo_set) & (ms <= hi_set)
-        Eh = np.where(mask[:, :, None, None], E, np.nan)
-        halves.append(cohort_medians(Eh))
-    bad = [(rows[r], o) for r in range(len(rows)) for o in rep if not close(halves[0][r, k[o]], halves[1][r, k[o]], o)]
-    checks.append(("MICE sets 0-9 vs 10-19", not bad, f"{len(bad)} of {len(rows) * len(rep)} cohort medians outside tolerance" + (f": {bad[:4]}" if bad else "")))
+    def split_meds(mask):
+        a = cohort_medians(np.where(mask[:, :, None, None], E, np.nan))
+        b = cohort_medians(np.where(~mask[:, :, None, None], E, np.nan))
+        return np.abs(a - b)
+    d_mice = split_meds(ms <= 9)
+    d_rand = np.array([split_meds(rng.random(ms.shape) < 0.5) for _ in range(200)])
+    with np.errstate(all="ignore"):
+        ref = np.nanpercentile(d_rand, 95, axis=0)
+    bad = [(rows[r], o) for r in range(len(rows)) for o in rep
+           if np.isfinite(d_mice[r, k[o]]) and d_mice[r, k[o]] > max(ref[r, k[o]], 1e-12)]
+    checks.append(("MICE sets 0–9 vs 10–19", len(bad) <= 0.05 * len(rows) * len(rep),
+                   f"{len(bad)} of {len(rows) * len(rep)} differences above the random-split P95 (≤ 5% expected by chance)"
+                   + (f", e.g. {bad[:3]}" if bad else "")))
     L += ["| Check | Passed | Detail |", "|---|---|---|"] + [f"| {a} | {'yes' if b else 'no'} | {c} |" for a, b, c in checks]
-    L += ["", f"Tolerance: max({tol['abs']}, {tol['rel']:.0%} of the value).", ""]
+    L += ["", f"Tolerance: max(abs {tol['abs']}, {tol['rel']:.0%} of the value). Draws per patient needed so that two "
+          f"seeds agree within it with about 95% probability (from the bootstrap standard error of this run): about {need}.", ""]
     summary["gate"] = {a: bool(b) for a, b, _ in checks}
 
     (ROOT / "results" / "s5_report.md").write_text("\n".join(L) + "\n")

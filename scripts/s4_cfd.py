@@ -4,6 +4,7 @@ Usage:
   python scripts/s4_cfd.py gci   [--work ~/carotwin-work/s4] [--jobs 3]
   python scripts/s4_cfd.py sweep [--work ...] [--jobs 20] [--n-geom 30]
   python scripts/s4_cfd.py topup [--work ...] [--jobs 3] [--dry-run]
+  python scripts/s4_cfd.py edges [--work ...] [--jobs 3] [--dry-run]
 
 Work files (OpenFOAM cases) stay outside the repository; the per-case results are collected in
 results/s4_cases.json and summarised in results/s4_report.md.
@@ -19,6 +20,10 @@ at real losses of 4-9 kPa. `topup` adds flow levels up to the flow at which the 
 loss (Kv, Kt from its sweep runs) reaches DP_MAX, still capped at RE_MAX: two levels log-spaced above the
 current top one, when the target is more than 25% above it in Re_D. Top-up runs are appended to
 results/s4_cases.json with "topup": true (the pulsatile runs keep their flow from the original levels).
+
+Edges. A space-filling design leaves the edges of the (NASCET, Ls/D) box outside the convex hull of the
+training geometries (the hull reaches NASCET 0.30 only at Ls/D 1.4), and S5 samples the whole box. `edges`
+adds EDGE_GEOMETRIES on the box boundary with the usual flow levels ("edge": true); run `topup` after it.
 """
 from __future__ import annotations
 
@@ -152,6 +157,8 @@ def cmd_sweep(args) -> None:
     print(f"{len(res)} runs, {ok} converged, {time.time() - t:.0f} s")
 
 
+EDGE_GEOMETRIES = [(0.30, 1.0), (0.30, 2.5), (0.30, 4.0), (0.92, 1.0), (0.92, 2.5), (0.92, 4.0),
+                   (0.60, 1.0), (0.60, 4.0)]
 TOPUP_MIN_GAIN = 1.25
 TOPUP_LEVELS = 2
 
@@ -205,15 +212,37 @@ def cmd_topup(args) -> None:
     print(f"{len(res)} top-up runs, {ok} converged, {time.time() - t:.0f} s")
 
 
+def cmd_edges(args) -> None:
+    path = ROOT / "results" / "s4_cases.json"
+    plan = [replace(cfd.StenosisCase(nascet=s, length_ratio=lr), re_d=float(round(re, 1)))
+            for s, lr in EDGE_GEOMETRIES for re in flow_levels(cfd.StenosisCase(nascet=s, length_ratio=lr))]
+    for c in plan:
+        print(f"{c.tag()}  Re_D {c.re_d}")
+    print(f"{len(plan)} edge runs")
+    if args.dry_run:
+        return
+    work = Path(args.work).expanduser() / "sweep"
+    foam = cfd.DockerFoam(Path(args.work).expanduser()).start()
+    t = time.time()
+    with ThreadPoolExecutor(args.jobs) as ex:
+        res = list(ex.map(lambda c: run_one(foam, work, c), plan))
+    for r in res:
+        r["edge"] = True
+    tags = {r["tag"] for r in res}
+    runs = [r for r in json.loads(path.read_text()) if r["tag"] not in tags] + res
+    path.write_text(json.dumps(runs, indent=1, default=float))
+    print(f"{len(res)} edge runs, {sum(1 for r in res if r.get('converged'))} converged, {time.time() - t:.0f} s")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["gci", "sweep", "topup"])
+    ap.add_argument("command", choices=["gci", "sweep", "topup", "edges"])
     ap.add_argument("--work", default="~/carotwin-work/s4")
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--n-geom", type=int, default=32)
     ap.add_argument("--dry-run", action="store_true", help="topup: list the planned runs only")
     args = ap.parse_args()
-    {"gci": cmd_gci, "sweep": cmd_sweep, "topup": cmd_topup}[args.command](args)
+    {"gci": cmd_gci, "sweep": cmd_sweep, "topup": cmd_topup, "edges": cmd_edges}[args.command](args)
     return 0
 
 

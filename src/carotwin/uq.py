@@ -222,13 +222,15 @@ def _init_worker():
 
 
 def mc_patient(args) -> tuple[int, np.ndarray, int, np.ndarray]:
-    """M draws for one patient: theta from the priors (scrambled Sobol points), MICE set, U."""
+    """M draws for one patient: theta from the priors, MICE set, U. theta points are a Latin hypercube:
+    stratified marginals, dimensions paired at random (a scrambled Sobol set of 40-200 points has some
+    poorly mixed two-dimensional projections, which coupled the MICE set to the autoregulation mode)."""
     i, m, seed, conditions, horizons, nominal = args
     ctx = _CTX
     rng = np.random.default_rng([seed, i])
     from scipy.stats import qmc
     names = factor_names(ctx.cfg)
-    pts = qmc.Sobol(len(names), scramble=True, seed=rng).random(m)
+    pts = qmc.LatinHypercube(len(names), seed=rng).random(m)
     out = np.full((m, 1 + len(conditions) * len(horizons), len(ctx.cfg["outputs"])), np.nan, np.float32)
     n_err = 0
     for k in range(m):
