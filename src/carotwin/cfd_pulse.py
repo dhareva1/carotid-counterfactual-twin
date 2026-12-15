@@ -116,6 +116,17 @@ def _time_name(t: float) -> str:
     return f"{t:.10g}"
 
 
+NON_ORTH_LIMIT = 30.0
+
+
+def max_non_orthogonality(case: Path) -> float:
+    """Max mesh non-orthogonality (deg) from log.checkMesh (0 if not found)."""
+    import re
+    log = Path(case) / "log.checkMesh"
+    m = re.search(r"Mesh non-orthogonality Max:\s*([0-9.eE+-]+)", log.read_text(errors="replace")) if log.exists() else None
+    return float(m.group(1)) if m else 0.0
+
+
 def write_pulse_case(case: Path, spec: PulseSpec, foam: DockerFoam) -> None:
     c, wf = spec.case, spec.wf
     case = Path(case)
@@ -123,6 +134,11 @@ def write_pulse_case(case: Path, spec: PulseSpec, foam: DockerFoam) -> None:
     foam.run(case, "blockMesh", log="log.blockMesh")
     cfd.apply_stenosis(case, c)
     foam.run(case, "checkMesh", log="log.checkMesh", check=False)
+    # short, steep lesions give non-orthogonality up to ~40 deg; without a non-orthogonal corrector the
+    # pressure of those runs turned to noise (2026-12-15: 57% Ls/D 1.23 and 69% Ls/D 1.30)
+    non_orth = max_non_orthogonality(case)
+    n_non_orth = 1 if non_orth > NON_ORTH_LIMIT else 0
+    max_co = min(spec.max_co, 0.8) if non_orth > NON_ORTH_LIMIT else spec.max_co
     loss_ref = cfd.pressure_loss({"x": np.array([0.0, 1.0]), "p": np.zeros(2)}, c)   # station positions only
     xa, xb = loss_ref["x_a"], loss_ref["x_b"]
     t_end = spec.cycles * wf.period
@@ -157,7 +173,7 @@ stopAt          endTime;
 endTime         {t_end:.10g};
 deltaT          1e-5;
 adjustTimeStep  yes;
-maxCo           {spec.max_co};
+maxCo           {max_co};
 writeControl    adjustable;
 writeInterval   {wf.period:.10g};
 purgeWrite      2;
@@ -182,7 +198,7 @@ solvers
     pFinal {{ $p; relTol 0.01; }}
     "(U|UFinal)" {{ solver smoothSolver; smoother symGaussSeidel; tolerance 1e-9; relTol 0; }}{turb}
 }}
-PIMPLE {{ nOuterCorrectors {spec.n_outer}; nCorrectors 2; nNonOrthogonalCorrectors 0; }}
+PIMPLE {{ nOuterCorrectors {spec.n_outer}; nCorrectors 2; nNonOrthogonalCorrectors {n_non_orth}; }}
 """)
     # inlet face centres -> boundaryData
     foam.run(case, "postProcess -time 0 -func writeCellCentres", log="log.centres")
@@ -240,9 +256,15 @@ def extend_pulse(case: Path, spec: PulseSpec) -> bool:
     return True
 
 
+def complete_cycles(t: np.ndarray, period: float) -> int:
+    """Complete cycles in a sampled record: the last sample lies up to a few time steps before the end of
+    the run, so a cycle counts as complete when the record reaches within 1% of a period of its end."""
+    return int(np.floor(t[-1] / period + 0.01))
+
+
 def cycle_change(t: np.ndarray, y: np.ndarray, period: float, n: int = 400) -> float:
     """RMS difference of y between the last two complete cycles, on a uniform grid."""
-    k = int(np.floor(t[-1] / period + 1e-9))
+    k = complete_cycles(t, period)
     if k < 2:
         return float("nan")
     g = np.linspace(0, period, n, endpoint=False) + 0.5 * period / n

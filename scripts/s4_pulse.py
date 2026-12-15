@@ -33,7 +33,7 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from carotwin import cfd  # noqa: E402
-from carotwin.cfd_pulse import PulseSpec, Waveform, cycle_change, run_pulse  # noqa: E402
+from carotwin.cfd_pulse import PulseSpec, Waveform, complete_cycles, cycle_change, run_pulse  # noqa: E402
 from s4_fit import basis, fit_geometries  # noqa: E402
 
 GEOMETRIES = [(0.4087, 1.8986), (0.4996, 3.5369), (0.5748, 1.2300), (0.6421, 2.3977),
@@ -41,6 +41,8 @@ GEOMETRIES = [(0.4087, 1.8986), (0.4996, 3.5369), (0.5748, 1.2300), (0.6421, 2.3
 REFINE = 0.67
 PEAK_TO_MEAN = 2.05
 KU_YOUNG_TSAI = 1.2
+ACCEPT_CYCLE_CHANGE = 0.05      # last two cycles differ by at most 5% of the RMS excess loss
+ACCEPT_FIT_ERROR = 0.20         # loss model (steady Kv, Kt + fitted Ku) within 20% RMS
 
 
 def waveform() -> Waveform:
@@ -102,7 +104,7 @@ def fit(work: Path) -> dict:
         z = np.load(case / "pulse.npz")
         t_all, dp, tube, q_all, dq_all = z["t"], z["dp"], z["tube"], z["q"], z["dq"]
         ex_all = dp - tube
-        n_cyc = int(np.floor(t_all[-1] / wf.period + 1e-9))
+        n_cyc = complete_cycles(t_all, wf.period)
         last = (t_all >= (n_cyc - 1) * wf.period) & (t_all < n_cyc * wf.period)
         prev = (t_all >= (n_cyc - 2) * wf.period) & (t_all < (n_cyc - 1) * wf.period)
         t, ex, q, dq = t_all[last], ex_all[last], q_all[last], dq_all[last]
@@ -140,21 +142,27 @@ def fit(work: Path) -> dict:
                     "err_free": rms(np.column_stack([B, bu]) @ k3)})
         np.savez_compressed(case / "fit.npz", t=t, ex=ex, qs=qs, inertial=ku * bu)
         rows.append(row)
-    sten = [r for r in rows if r["nascet"] > 0]
-    out = {"rows": rows}
+    for r in rows:
+        if r["nascet"] > 0:
+            r["accepted"] = bool(r["cycle_change_pa"] <= ACCEPT_CYCLE_CHANGE * r["rms_pa"]
+                                 and r["err_ku_fit"] <= ACCEPT_FIT_ERROR)
+    sten = [r for r in rows if r["nascet"] > 0 and r["accepted"]]
+    out = {"rows": rows, "acceptance": f"cycle change <= {ACCEPT_CYCLE_CHANGE:.0%} of the RMS loss and fit error <= {ACCEPT_FIT_ERROR:.0%}"}
     if sten:
         kus = np.array([r["Ku"] for r in sten])
         w = np.array([r["inertial_share"] for r in sten])
-        out["Ku_pooled"] = float(np.sum(w * kus) / np.sum(w)) if w.sum() > 0 else float(np.median(kus))
+        out["Ku_pooled"] = float(np.median(kus))          # median of accepted runs (robust; carried into s4_fit)
         out["Ku_median"] = float(np.median(kus))
+        out["Ku_weighted"] = float(np.sum(w * kus) / np.sum(w)) if w.sum() > 0 else float("nan")
+        out["n_accepted"] = len(sten)
     (ROOT / "results" / "s4_pulse.json").write_text(json.dumps(out, indent=1))
     return out
 
 
 def report(out: dict) -> str:
     L = ["", "## Pulsatile runs: inertance Ku", "",
-         "URANS (k-ω SST) on the wedge, Womersley inflow with the Boileau et al. (2015) carotid waveform, last of two "
-         "cycles. Excess loss = CFD drop between the stations minus the analytic Womersley drop of the unobstructed "
+         "URANS (k-ω SST) on the wedge, Womersley inflow with the Boileau et al. (2015) carotid waveform, last "
+         "complete cycle. Excess loss = CFD drop between the stations minus the analytic Womersley drop of the unobstructed "
          "tube. Errors are RMS over the cycle relative to the RMS excess loss.", ""]
     for r in out["rows"]:
         if r["nascet"] == 0:
@@ -163,17 +171,17 @@ def report(out: dict) -> str:
                      f"{r['tube_drop_rms_pa']:.1f} Pa; cycle-to-cycle change {r['cycle_change_pa']:.2f} Pa.")
             L.append("")
     L += ["| NASCET | Ls/D | mean Re | RMS loss (Pa) | Ku | Ku, previous cycle | Ku (Kv, Kt, Ku free) | inertial share | "
-          "error Ku = 0 | error fitted Ku | error Ku = 1.2 | cycle change (Pa) |", "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+          "error Ku = 0 | error fitted Ku | error Ku = 1.2 | cycle change (Pa) | accepted |", "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in out["rows"]:
         if r["nascet"] == 0:
             continue
         L.append(f"| {r['nascet']:.2f} | {r['length_ratio']:.2f} | {r['re_mean']:.0f} | {r['rms_pa']:.0f} | "
                  f"{r['Ku']:.2f} | {r['Ku_prev_cycle']:.2f} | {r['Ku_free']:.2f} | {100 * r['inertial_share']:.0f}% | "
                  f"{100 * r['err_ku0']:.1f}% | {100 * r['err_ku_fit']:.1f}% | {100 * r['err_ku_yt']:.1f}% | "
-                 f"{r['cycle_change_pa']:.1f} |")
+                 f"{r['cycle_change_pa']:.1f} | {'yes' if r.get('accepted') else 'no'} |")
     if "Ku_pooled" in out:
-        L += ["", f"Pooled Ku (weighted by inertial share): {out['Ku_pooled']:.2f}; median {out['Ku_median']:.2f}; "
-              f"Young & Tsai (1973): {KU_YOUNG_TSAI}.", ""]
+        L += ["", f"Accepted: {out['acceptance']}. Pooled Ku = median of the {out['n_accepted']} accepted runs: "
+              f"{out['Ku_pooled']:.2f} (weighted by inertial share: {out['Ku_weighted']:.2f}); Young & Tsai (1973): {KU_YOUNG_TSAI}.", ""]
     return "\n".join(L)
 
 
