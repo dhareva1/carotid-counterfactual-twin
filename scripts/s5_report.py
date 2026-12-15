@@ -148,6 +148,13 @@ def ablation_section(cfg: dict, main_run: dict, rows: list[str], k: dict) -> tup
     return L, out
 
 
+def sparse_patients(min_imputed: int = 12) -> np.ndarray:
+    """Cohort indices of records with at least min_imputed imputed variables (S1b: 2 patients, 14-15 of 15)."""
+    cohort = json.loads((ROOT / "data" / "s1" / "cohort.json").read_text())["records"]
+    imp = json.loads((ROOT / "data" / "s1" / "imputed.json").read_text())["imputed"]
+    return np.array([i for i, r in enumerate(cohort) if len(imp.get(r["patient_id"], {})) >= min_imputed], int)
+
+
 def fmt(x: float, d: int = 2) -> str:
     return "–" if not np.isfinite(x) else f"{x:.{d}f}"
 
@@ -326,6 +333,20 @@ def main(argv=None) -> int:
         L += [f"Leaving out the flagged draws changes the cohort medians of E3 by at most {d:.3g} "
               f"({lab}, {LABEL[o]}: {a:.3g} → {b:.3g}).", ""]
         summary["flag_sensitivity_max"] = float(d)
+
+    # ---- sensitivity without the sparse records (S1b: two patients lack nearly all clinical variables)
+    sparse = sparse_patients()
+    keep_p = ~np.isin(main_run["patients"], sparse)
+    if (~keep_p).any():
+        med_s = cohort_medians(E[keep_p])
+        worst = sorted(((abs(med[r, k[o]] - med_s[r, k[o]]), rows[r], o, med[r, k[o]], med_s[r, k[o]])
+                        for r in range(len(rows)) for o in rep
+                        if np.isfinite(med[r, k[o]]) and np.isfinite(med_s[r, k[o]])), reverse=True)
+        if worst:
+            d, lab, o, a, b = worst[0]
+            L += [f"Leaving out the {int((~keep_p).sum())} patients with nearly all clinical variables imputed (S1b) changes "
+                  f"the cohort medians of E3 by at most {d:.3g} ({lab}, {LABEL[o]}: {a:.3g} → {b:.3g}).", ""]
+            summary["sparse_sensitivity_max"] = float(d)
 
     # ---- gate
     tol = cfg["gate"]
