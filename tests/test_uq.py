@@ -76,3 +76,86 @@ def test_sobol_outputs_shape():
     Y = np.random.default_rng(0).normal(size=(5, 1 + n_c, len(cfg["outputs"])))
     v, names = uq.sobol_outputs(cfg, Y)
     assert len(v) == len(names) == n_c * len(cfg["sobol"]["outputs"]) + 2
+
+
+# ---------------------------------------------------------------- ablations B1-B3
+
+def test_young_tsai_coefficients():
+    """Seeley & Young (1976): Kv = 32 (0.83 Ls + 1.64 D1) / D0 (A0/A1)^2, Kt = 1.52, Ku = 1.2."""
+    from carotwin.stenosis import StenosisSurrogate, YoungTsai
+    sur = StenosisSurrogate.load(carotid.SURROGATE) if carotid.SURROGATE.exists() else None
+    if sur is None:
+        pytest.skip("results/s4_fit.json missing")
+    yt = YoungTsai.from_surrogate(sur)
+    s, L = 0.7, 2.5
+    kv, kt = yt.coefficients(s, L)
+    assert kv[0] == pytest.approx(32 * (0.83 * L + 1.64 * (1 - s)) * (1 - s) ** -4, rel=1e-12)
+    assert kt[0] == 1.52 and yt.ku == 1.2
+    assert yt.in_hull(s, L)[0] == sur.in_hull(s, L)[0]
+
+
+def test_prescribed_flow_ignores_pressure_and_lesion():
+    pt = carotid.Patient(6.5, 600, 0.8, 3.6, 6.5, 0.7, 135, 80, 98)
+    q0 = pt.q_cca_mls * pt.ica_fraction
+    for cf_map in (50.0, 98.0, 170.0):
+        pc = carotid.Patient(**{**pt.__dict__, "map": cf_map})
+        m = carotid.CarotidModel(pc, q_ica_mls=q0, map_ref_mmhg=pt.map, autoregulation="prescribed")
+        assert m.q["ica"] * 1e6 == pytest.approx(q0, rel=1e-12)
+    if carotid.SURROGATE.exists():
+        m = carotid.CarotidModel(pt, stenosis=carotid.Stenosis(0.7), autoregulation="prescribed", stump_index=0.0)
+        assert m.q["ica"] * 1e6 == pytest.approx(q0, rel=1e-9)
+
+
+def test_substitution_without_abduction():
+    """B3: mediators the do() changes take the population value (U = 0) for the new record; the rest stay."""
+    from carotwin import scm
+    P = scm.load_params()
+    x = {"age": 62, "sex": 1, "bmi": 29.0, "smoking": 1, "packyears": 20, "hypertension": 1, "diabetes": 0,
+         "egfr": 80.0, "apob_apoa1": 0.8}
+    U = {n: v for n, v in zip(scm.NOISES, (0.3, 1.1, -0.4, 1.5, -0.7, 0.9, -1.2, 0.5, 0.2))}
+    f = scm.mediators(P, x, U)
+    keep = {k: f[k] for k in ("cimt", "plaque", "stenosis_pct")}
+    assert uq.substituted(P, x, U, f, keep) == f                       # no change -> factual
+    x_cf = {**x, "hypertension": 0}
+    cf = uq.substituted(P, x_cf, U, f, keep)
+    pop = scm.mediators(P, x_cf, {n: 0.0 for n in scm.NOISES}, keep)
+    for k in ("sbp", "dbp", "map", "E_kpa"):
+        assert cf[k] == pytest.approx(pop[k]) and cf[k] != pytest.approx(f[k])
+    for k in ("hct", "mu_inf", "q_cca_mls", "d_cca_mm", "cimt", "plaque", "stenosis_pct"):
+        assert cf[k] == f[k]
+
+
+@needs_data
+def test_ablation_variants_run_and_pair_with_full():
+    """Each variant runs; a no-op do() gives zero effect in every variant; the first draws of an ablation
+    run are the same draws (MICE set, U, theta) as the full run's, so the factual rows of B3 (which changes
+    only counterfactuals) equal the full ones."""
+    ctx = uq.Context.load()
+    uq._CTX = ctx
+    for i in range(len(ctx.cohort)):
+        x = ctx.record(i, 0)
+        if x["smoking"] == 0 and x["hypertension"] == 1:
+            break
+    th = uq.nominal_theta(ctx.cfg)
+    for v in ("B1", "B2", "B3"):
+        Y, info = uq.run_draw(ctx, i, th, None, np.random.default_rng(5), ["smoking", "bp"], ["acute"], v)
+        assert not info["errors"], (v, info["errors"])
+        np.testing.assert_array_equal(Y[1, :-1], Y[0, :-1])
+        assert np.isfinite(Y[2]).sum() > 0
+    k = ctx.cfg["outputs"].index("q_ica_mls")
+    Y1, _ = uq.run_draw(ctx, i, th, None, np.random.default_rng(5), ["bp"], ["acute"], "B1")
+    assert Y1[1, k] == pytest.approx(Y1[0, k], rel=1e-3)               # prescribed flow: BP does not move it
+    _, full, _, pf = uq.mc_patient((i, 4, 7, ["bp"], ["acute"], False))
+    _, b3, _, p3 = uq.mc_patient((i, 4, 7, ["bp"], ["acute"], False, "B3", 2))
+    assert b3.shape[0] == 2
+    np.testing.assert_array_equal(p3, pf[:2])
+    np.testing.assert_array_equal(b3[:, 0], full[:2, 0])
+
+
+def test_holm():
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from s5_report import holm
+    p = np.array([0.01, 0.04, np.nan, 0.03, 0.2])
+    a = holm(p)
+    assert np.isnan(a[2])
+    np.testing.assert_allclose(a[[0, 3, 1, 4]], [0.04, 0.09, 0.09, 0.2])

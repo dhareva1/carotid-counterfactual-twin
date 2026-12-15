@@ -12,6 +12,15 @@ numbers), the factual record and each intervention are run through SCM -> 1D mod
   wall thickness of the 1D model scales with it).
 
 A stenosis enters as a lumped loss when the SCM gives NASCET >= min_nascet (config), clipped at max_nascet.
+
+Ablations (E3; `variant` of run_draw, config "ablations"), each removing one component on the same draws:
+  B1  prescribed inflow: the SCM flow is imposed whatever the pressure (no autoregulation, no collateral,
+      ECA flow not pressure-passive), Young-Tsai lesion loss
+  B2  full model with the Young-Tsai literature loss instead of the CFD surrogate
+  B3  full model, interventions as parameter substitution without abduction: every mediator the do()
+      changes takes its population value for the intervened record (all noises U = 0); the others keep
+      their factual values
+B4 (one imputation, nominal theta) is the 'nominal' run of mc_patient.
 """
 from __future__ import annotations
 
@@ -26,11 +35,12 @@ import numpy as np
 from scipy.stats import truncnorm
 
 from . import carotid, clinical, scm
-from .stenosis import StenosisSurrogate
+from .stenosis import StenosisSurrogate, YoungTsai
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "configs" / "s5_uq.json"
 N_MICE = 20
+VARIANTS = ("full", "B1", "B2", "B3")
 
 
 def load_config(path: str | Path = CONFIG) -> dict:
@@ -146,12 +156,25 @@ def _outputs(ctx: Context, sim: dict, model: carotid.CarotidModel, lesion) -> np
     return np.array([np.nan if r.get(k) is None else float(r[k]) for k in ctx.cfg["outputs"]])
 
 
+def substituted(P: dict, x_cf: dict, U: dict, factual: dict, keep: dict | None) -> dict:
+    """Ablation B3: counterfactual mediators without abduction. The mediators the intervention changes (with
+    this U) take their population value for x_cf (U = 0); the others keep the factual value."""
+    with_u = scm.mediators(P, x_cf, U, keep)
+    pop = scm.mediators(P, x_cf, {n: 0.0 for n in scm.NOISES}, keep)
+    return {k: pop[k] if not math.isclose(with_u[k], v, rel_tol=1e-12, abs_tol=1e-12) else v
+            for k, v in factual.items()}
+
+
 def run_draw(ctx: Context, i: int, th: dict, U: dict | None, rng: np.random.Generator | None,
-             conditions: list[str], horizons: list[str]) -> tuple[np.ndarray, dict]:
+             conditions: list[str], horizons: list[str], variant: str = "full") -> tuple[np.ndarray, dict]:
     """Factual and counterfactual outputs of patient i for one draw.
 
     Returns Y with shape (1 + len(conditions) * len(horizons), n_outputs), rows: factual, then each
-    condition for each horizon; and info (U used, errors). A failed run leaves its row NaN."""
+    condition for each horizon; and info (U used, errors). A failed run leaves its row NaN.
+    variant: 'full' or an ablation 'B1', 'B2', 'B3' (module docstring); theta factors an ablation replaces
+    (B1: autoregulation, stump index; B1/B2: loss_scale, ku) are ignored there."""
+    if variant not in VARIANTS:
+        raise ValueError(f"variant must be one of {VARIANTS}")
     P, mcfg, sur = apply_theta(ctx, th)
     x = ctx.record(i, th["mice_set"])
     if U is None:
@@ -161,6 +184,10 @@ def run_draw(ctx: Context, i: int, th: dict, U: dict | None, rng: np.random.Gene
     info = {"U": U, "errors": []}
     kw = dict(cfg=mcfg, shape=ctx.shape, surrogate=sur, autoregulation=th["autoregulation"],
               stump_index=th["stump_index"], loss_scale=th["loss_scale"])
+    if variant in ("B1", "B2"):
+        kw.update(surrogate=YoungTsai.from_surrogate(sur), loss_scale=1.0)
+    if variant == "B1":
+        kw.update(autoregulation="prescribed", stump_index=0.0)
 
     f_med = scm.mediators(P, x, U)
     lesion_f = _lesion(ctx, f_med, th)
@@ -186,7 +213,11 @@ def run_draw(ctx: Context, i: int, th: dict, U: dict | None, rng: np.random.Gene
             try:
                 if "do" in spec:
                     do = {k: v for k, v in do_record(x, spec["do"]).items() if k in spec["do"]}
-                    _, cf = scm.counterfactual(P, x, U, do, h)
+                    if variant == "B3":
+                        keep = {k: f_med[k] for k in ("cimt", "plaque", "stenosis_pct")} if h == "acute" else None
+                        cf = substituted(P, {**x, **do}, U, f_med, keep)
+                    else:
+                        _, cf = scm.counterfactual(P, x, U, do, h)
                 else:
                     cf = {**f_med, **spec["mediators"]}
                 geom = copy.deepcopy(fm.geom)
@@ -194,8 +225,9 @@ def run_draw(ctx: Context, i: int, th: dict, U: dict | None, rng: np.random.Gene
                     for n in carotid.SEGMENTS:
                         geom[n]["h0"] *= cf["cimt"] / f_med["cimt"]
                 q_free = cf["q_cca_mls"] * cf["ica_fraction"]
-                q_eca = (cf["q_cca_mls"] * (1 - cf["ica_fraction"]) * (cf["map"] - p_out_mmhg)
-                         / (f_med["map"] - p_out_mmhg))
+                q_eca = cf["q_cca_mls"] * (1 - cf["ica_fraction"])
+                if variant != "B1":           # pressure-passive ECA bed
+                    q_eca *= (cf["map"] - p_out_mmhg) / (f_med["map"] - p_out_mmhg)
                 lesion = _lesion(ctx, cf, th)
                 cm = carotid.CarotidModel(carotid.Patient.from_mediators(cf), q_ica_mls=q_free, q_eca_mls=q_eca,
                                           geom=geom, stenosis=lesion, map_ref_mmhg=f_med["map"], r_collateral=r_c, **kw)
@@ -225,26 +257,28 @@ def mc_patient(args) -> tuple[int, np.ndarray, int, np.ndarray]:
     """M draws for one patient: theta from the priors, MICE set, U. theta points are a Latin hypercube:
     stratified marginals, dimensions paired at random (a scrambled Sobol set of 40-200 points has some
     poorly mixed two-dimensional projections, which coupled the MICE set to the autoregulation mode)."""
-    i, m, seed, conditions, horizons, nominal = args
+    i, m, seed, conditions, horizons, nominal = args[:6]
+    variant, limit = (args[6], args[7]) if len(args) > 6 else ("full", None)
+    limit = m if limit is None else min(limit, m)
     ctx = _CTX
     rng = np.random.default_rng([seed, i])
     from scipy.stats import qmc
     names = factor_names(ctx.cfg)
     pts = qmc.LatinHypercube(len(names), seed=rng).random(m)
-    out = np.full((m, 1 + len(conditions) * len(horizons), len(ctx.cfg["outputs"])), np.nan, np.float32)
+    out = np.full((limit, 1 + len(conditions) * len(horizons), len(ctx.cfg["outputs"])), np.nan, np.float32)
     n_err = 0
-    for k in range(m):
+    for k in range(limit):
         th = nominal_theta(ctx.cfg) if nominal else theta_from_unit(ctx.cfg, pts[k])
         U = None
         if nominal:      # B4: one imputation, U at its prior mean except the abducted cIMT residual
             x = ctx.record(i, 0)
             U = {**{n: 0.0 for n in scm.NOISES}, "imt": scm.abduct(ctx.P, x, x["cimt_mean"], 1, rng)[0]["imt"]}
-        Y, info = run_draw(ctx, i, th, U, rng, conditions, horizons)
+        Y, info = run_draw(ctx, i, th, U, rng, conditions, horizons, variant)
         out[k] = Y
         n_err += len(info["errors"])
     if nominal:
         pts[:] = np.nan
-    return i, out, n_err, pts.astype(np.float32)
+    return i, out, n_err, pts[:limit].astype(np.float32)
 
 
 # ---------------------------------------------------------------- Sobol (E5)

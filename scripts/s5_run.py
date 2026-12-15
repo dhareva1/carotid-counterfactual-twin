@@ -3,6 +3,10 @@
 Usage:
   python scripts/s5_run.py mc      [--patients 694] [--samples 200] [--seed 20261215] [--procs 20] [--tag full]
   python scripts/s5_run.py nominal [--patients 694] [--procs 20]          # B4: one imputation, nominal theta
+  python scripts/s5_run.py mc --variant B1 [--limit 50]                    # ablations B1-B3 (carotwin.uq)
+
+Ablations use the same seed and design as the full run and evaluate its first --limit draws (default: config
+"ablations"), so draw k has the same MICE set, U and theta as draw k of the full run (paired, E3).
   python scripts/s5_run.py sobol   [--n 128] [--procs 20]
   python scripts/s5_run.py report
 
@@ -44,15 +48,19 @@ def cmd_mc(args, nominal: bool = False) -> None:
     pats = patient_list(args.patients, n_total, 1)
     conds, hz = conditions(cfg), cfg["horizons"]
     m = 1 if nominal else args.samples
-    tag = "nominal" if nominal else f"{args.tag}_seed{args.seed}"
+    variant = "full" if nominal else args.variant
+    limit = None if variant == "full" else (args.limit or cfg["ablations"]["draws"])
+    name = variant if variant != "full" else args.tag
+    tag = "nominal" if nominal else f"{name}_seed{args.seed}"
+    m_out = m if limit is None else min(limit, m)
     RUNS.mkdir(parents=True, exist_ok=True)
     t = time.time()
-    Y = np.full((len(pats), m, 1 + len(conds) * len(hz), len(cfg["outputs"])), np.nan, np.float32)
+    Y = np.full((len(pats), m_out, 1 + len(conds) * len(hz), len(cfg["outputs"])), np.nan, np.float32)
     errs = 0
-    TH = np.full((len(pats), m, len(uq.factor_names(cfg))), np.nan, np.float32)
+    TH = np.full((len(pats), m_out, len(uq.factor_names(cfg))), np.nan, np.float32)
     pos = {p: k for k, p in enumerate(pats)}
     with mp.get_context("spawn").Pool(args.procs, initializer=uq._init_worker) as pool:
-        jobs = [(i, m, args.seed, conds, hz, nominal) for i in pats]
+        jobs = [(i, m, args.seed, conds, hz, nominal, variant, limit) for i in pats]
         for n_done, (i, out, ne, th) in enumerate(pool.imap_unordered(uq.mc_patient, jobs), 1):
             Y[pos[i]] = out
             TH[pos[i]] = th
@@ -61,7 +69,8 @@ def cmd_mc(args, nominal: bool = False) -> None:
                 print(f"{n_done}/{len(pats)} patients, {time.time() - t:.0f} s, {errs} failed runs", flush=True)
     np.savez_compressed(RUNS / f"mc_{tag}.npz", Y=Y, theta_unit=TH, factors=np.array(uq.factor_names(cfg)),
                         patients=np.array(pats), labels=np.array(uq.row_labels(conds, hz)),
-                        outputs=np.array(cfg["outputs"]), seed=args.seed, failed=errs, seconds=time.time() - t)
+                        outputs=np.array(cfg["outputs"]), seed=args.seed, failed=errs, seconds=time.time() - t,
+                        variant=variant, design_samples=m)
     print(f"saved runs/s5/mc_{tag}.npz")
 
 
@@ -115,6 +124,8 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=None)
     ap.add_argument("--procs", type=int, default=20)
     ap.add_argument("--tag", default="full")
+    ap.add_argument("--variant", choices=list(uq.VARIANTS), default="full")
+    ap.add_argument("--limit", type=int, default=None, help="ablations: evaluate the first LIMIT draws")
     ap.add_argument("--n", type=int, default=None)
     args = ap.parse_args()
     cfg = uq.load_config()

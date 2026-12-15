@@ -116,7 +116,8 @@ class CarotidModel:
 
         stenosis: ICA lesion (see module docstring). The ICA flow given (q_ica_mls or the patient's) is the
         flow without the lesion; with it, `autoregulation` ('classic', 'narrow' or 'none', as in cf_flows)
-        decides how much of it is kept, see `stenosed_ica_flow`. stump_index: collateral capacity as
+        decides how much of it is kept, see `stenosed_ica_flow`; 'prescribed' keeps it whatever the pressure
+        (ablation B1 of S5). stump_index: collateral capacity as
         stump pressure / MAP (default from the config; 0 = no collateral), see `collateral_resistance`.
 
         Counterfactuals: map_ref_mmhg is the MAP at which the given lesion-free ICA flow holds (default: this
@@ -158,8 +159,8 @@ class CarotidModel:
         self.map_ref = (pt.map if map_ref_mmhg is None else map_ref_mmhg) * MMHG
         self.loss_scale = loss_scale
         self._r_collateral = r_collateral
-        if autoregulation not in ("classic", "narrow", "none"):
-            raise ValueError("autoregulation must be 'classic', 'narrow' or 'none'")
+        if autoregulation not in ("classic", "narrow", "none", "prescribed"):
+            raise ValueError("autoregulation must be 'classic', 'narrow', 'none' or 'prescribed'")
         self.stump_index = cfg["collateral"]["stump_index"]["value"] if stump_index is None else stump_index
         if not 0 <= self.stump_index < 1:
             raise ValueError("stump_index must be in [0, 1)")
@@ -205,8 +206,11 @@ class CarotidModel:
         lesion-free flow) holds at p_ref = map_ref. Autoregulation 'classic' / 'narrow': flat between the
         limits lo and hi and pressure-passive outside them, q = q_plateau (p_d - p_out) / (clamp(p_d) - p_out)
         with q_plateau = q0 (clamp(p_ref) - p_out) / (p_ref - p_out); below lo the bed is fully dilated
-        (R_min = (lo - p_out) / q_plateau). 'none': fixed resistance, q = q0 (p_d - p_out) / (p_ref - p_out)."""
+        (R_min = (lo - p_out) / q_plateau). 'none': fixed resistance, q = q0 (p_d - p_out) / (p_ref - p_out).
+        'prescribed' (ablation B1 of S5): q = q0 whatever the pressure (a prescribed-inflow model)."""
         q0, po, pr = self.q_ica_free, self.p_out, self.map_ref
+        if self.autoregulation == "prescribed":      # ablation B1: flow prescribed, independent of pressure
+            return q0
         if self.autoregulation == "none":
             return q0 * (p_d - po) / (pr - po)
         a = self.cfg["autoregulation"][self.autoregulation]

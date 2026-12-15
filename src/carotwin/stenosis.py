@@ -119,3 +119,19 @@ class StenosisSurrogate:
     @classmethod
     def load(cls, path: str | Path) -> "StenosisSurrogate":
         return cls.from_dict(json.loads(Path(path).read_text())["surrogate"])
+
+
+class YoungTsai(StenosisSurrogate):
+    """Literature lumped loss (ablation B2 of S5): Young & Tsai (1973), Seeley & Young (1976) coefficients in
+    the same form, Kv = 32 (0.83 Ls/D + 1.64 D1/D) (A0/A1)^2, Kt = 1.52, Ku = 1.2. Range flags and the peak
+    velocity still come from the CFD fit it is built from (`from_surrogate`), so only the loss differs."""
+    KV_A, KV_B, KT, KU = 32 * 0.83, 32 * 1.64, 1.52, 1.2
+
+    @classmethod
+    def from_surrogate(cls, s: StenosisSurrogate) -> "YoungTsai":
+        return cls(s.nascet, s.length_ratio, s.kv, s.kt, cls.KU, s.u_ratio, s.re_max)
+
+    def coefficients(self, nascet, length_ratio) -> tuple[np.ndarray, np.ndarray]:
+        s = np.atleast_1d(nascet).astype(float)
+        L = np.broadcast_to(np.atleast_1d(length_ratio).astype(float), s.shape)
+        return (1 - s) ** -4 * (self.KV_A * L + self.KV_B * (1 - s)), np.full(s.shape, self.KT)

@@ -51,6 +51,103 @@ def cohort_medians(E: np.ndarray) -> np.ndarray:
         return np.nanmedian(pp, axis=0)
 
 
+def holm(p: np.ndarray) -> np.ndarray:
+    """Holm step-down adjusted p-values (NaN entries are left out and stay NaN)."""
+    p = np.asarray(p, float)
+    out = np.full(p.shape, np.nan)
+    idx = np.where(np.isfinite(p))[0]
+    order = idx[np.argsort(p[idx])]
+    m, run = len(order), 0.0
+    for j, i in enumerate(order):
+        run = max(run, min(1.0, (m - j) * p[i]))
+        out[i] = run
+    return out
+
+
+def paired_test(a: np.ndarray, b: np.ndarray) -> tuple[int, float, float]:
+    """Wilcoxon signed-rank on per-patient values a (full) vs b (baseline), finite pairs only:
+    (n, median of a - b, p). Zero differences are dropped (Wilcox); all zero -> p = 1."""
+    from scipy.stats import wilcoxon
+    ok = np.isfinite(a) & np.isfinite(b)
+    d = a[ok] - b[ok]
+    if not ok.any():
+        return 0, np.nan, np.nan
+    if np.count_nonzero(np.abs(d) > 1e-12) == 0:
+        return int(ok.sum()), 0.0, 1.0
+    return int(ok.sum()), float(np.median(d)), float(wilcoxon(d[np.abs(d) > 1e-12]).pvalue)
+
+
+def ablation_section(cfg: dict, main_run: dict, rows: list[str], k: dict) -> tuple[list[str], dict]:
+    """E3 against the baselines: per-patient median effect, full model vs each of B1-B3 (same first draws,
+    runs/s5/mc_B*_seed<seed>.npz) and B4 (runs/s5/mc_nominal.npz), Wilcoxon + Holm."""
+    ab = cfg["ablations"]
+    seed = int(main_run["seed"])
+    E_full = effects(main_run["Y"])
+    bases = []
+    for b in ("B1", "B2", "B3"):
+        f = RUNS / f"mc_{b}_seed{seed}.npz"
+        if f.exists():
+            bases.append((b, load(str(f))))
+    if (RUNS / "mc_nominal.npz").exists():
+        bases.append(("B4", load(str(RUNS / "mc_nominal.npz"))))
+    if not bases:
+        return [], {}
+    tests = []                       # (baseline, row, output, n, med_full, med_base, med_diff, p)
+    used, paired_draws = [], set()
+    for b, run in bases:
+        common = np.intersect1d(run["patients"], main_run["patients"])
+        if len(common) == 0:
+            continue
+        used.append(b)
+        ia = [int(np.where(main_run["patients"] == p)[0][0]) for p in common]
+        ib = [int(np.where(run["patients"] == p)[0][0]) for p in common]
+        Eb = effects(run["Y"])[ib]
+        n_d = Eb.shape[1]
+        Ef = E_full[ia] if b == "B4" else E_full[ia, :n_d]       # B1-B3: the same draws (paired)
+        if b != "B4":
+            paired_draws.add(n_d)
+        act = affected(Ef) | affected(Eb)
+        with np.errstate(all="ignore"):
+            pf, pb = np.nanmedian(Ef, axis=1), np.nanmedian(Eb, axis=1)
+        for r, lab in enumerate(rows):
+            for o in ab["outputs"]:
+                a, c = pf[act[:, r], r, k[o]], pb[act[:, r], r, k[o]]
+                n, md, p = paired_test(a, c)
+                with np.errstate(all="ignore"):
+                    tests.append((b, lab, o, n, float(np.nanmedian(a)) if n else np.nan,
+                                  float(np.nanmedian(c)) if n else np.nan, md, p))
+    if not used:
+        return [], {}
+    p_adj = holm(np.array([t[-1] for t in tests]))
+    nd = "/".join(str(n) for n in sorted(paired_draws)) or str(ab["draws"])
+    L = ["## E3 against the baselines (ablations)", "",
+         "Each baseline removes one component: B1 prescribed inflow without autoregulation or collateral, "
+         "Young–Tsai loss; B2 Young–Tsai loss instead of the CFD surrogate; B3 interventions as parameter "
+         "substitution without abduction; B4 one imputation, nominal θ. B1–B3 rerun the first "
+         f"{nd} draws of the full run (same MICE set, U and θ); B4 is compared with the full median over "
+         "all draws. Cell: cohort median of the per-patient median effect, full → baseline, over the patients "
+         "either acts on; * Holm-adjusted Wilcoxon signed-rank p < "
+         f"{ab['alpha']} over all {int(np.isfinite(p_adj).sum())} tests.", ""]
+    out = {}
+    for b in used:
+        L += [f"**{b}**", "", "| Intervention / horizon | n | " + " | ".join(LABEL[o] for o in ab["outputs"]) + " |",
+              "|---|---|" + "---|" * len(ab["outputs"])]
+        for lab in rows:
+            cells, n_row = [], 0
+            for t, pa in zip(tests, p_adj):
+                if t[0] != b or t[1] != lab:
+                    continue
+                n_row = max(n_row, t[3])
+                star = "*" if np.isfinite(pa) and pa < ab["alpha"] else ""
+                cells.append(f"{fmt(t[4], 3)} → {fmt(t[5], 3)}{star}")
+                out.setdefault(b, {}).setdefault(lab, {})[t[2]] = {
+                    "n": t[3], "median_full": t[4], "median_baseline": t[5], "median_diff": t[6],
+                    "p": t[7], "p_holm": float(pa)}
+            L.append(f"| {lab} | {n_row} | " + " | ".join(cells) + " |")
+        L.append("")
+    return L, out
+
+
 def fmt(x: float, d: int = 2) -> str:
     return "–" if not np.isfinite(x) else f"{x:.{d}f}"
 
@@ -104,6 +201,11 @@ def main(argv=None) -> int:
         L.append(f"| {lab} | {int(aff[:, r].sum())} | " + " | ".join(cells) + " |")
         summary["E3"].setdefault(lab, {})["n"] = int(aff[:, r].sum())
     L.append("")
+
+    La, s_ab = ablation_section(cfg, main_run, rows, k)
+    L += La
+    if s_ab:
+        summary["E3_ablations"] = s_ab
 
     # ---- by autoregulation mode (structural uncertainty)
     f_names = [str(x) for x in main_run["factors"]]

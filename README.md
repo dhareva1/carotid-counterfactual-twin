@@ -37,6 +37,7 @@ python scripts/s4_les.py --procs 20      # 5 LES + RANS/laminar pairs -> results
 python scripts/s4_pulse.py run --jobs 3  # pulsatile runs, Ku         -> results/s4_pulse.json (appends to s4_report.md)
 python scripts/s4_couple.py              # surrogate in the 1D model  -> results/s4_coupling.md (about 3 min)
 python scripts/s5_run.py mc --procs 20   # Monte Carlo, 694 patients x 250 draws -> runs/s5/ (about 11 h on 20 cores)
+python scripts/s5_run.py mc --variant B1 --procs 20   # ablations B1, B2, B3: first 50 draws of the same design (about 2.2 h each)
 python scripts/s5_run.py nominal         # B4 baseline (one imputation, nominal assumptions)
 python scripts/s5_run.py sobol           # Sobol indices, n = 128 (about 2-3 h on 20 cores)
 python scripts/s5_report.py              # -> results/s5_report.md, results/s5_summary.json
