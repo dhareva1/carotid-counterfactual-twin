@@ -2,7 +2,7 @@
 
 Code for a physics-based counterfactual digital twin of the carotid artery. A structural causal model maps routine clinical risk factors to blood, wall and pressure properties. A pulsatile 1D model with a CFD-trained stenosis surrogate turns those properties into ΔP, flow, PSV and wall shear stress in physical units. Every per-patient counterfactual is reported with a 90% interval.
 
-> **Status (2026-12-14):** S1 done: 694 Cyprus patients read, 29 with at least one imputed value, MICE m = 20 with predictive mean matching (`results/s1b_diagnostics.md`). S2 done (`results/s2_report.md`): cIMT equation fitted on CUBS, plaque/stenosis calibrated to Johri et al. 2026 and de Weerd et al. 2010; S2b sourced the priors (16 sourced, 2 derived, 2 assumed and varied in S5; Hct by sex still to be checked against the paper's table). S3 (`results/s3_report.md`): 1D network solver verified against linear theory, Boileau CCA and bifurcation cases run, patient-specific CCA–ICA–ECA model with compliance calibration and three autoregulation assumptions; matches the Boileau et al. (2015) reference solutions to 0.02% RMS in pressure (gate passed); compiled engine, about 1 s per patient calibration. S4–S6 are planned; see `docs/plan.md`.
+> **Status (2026-12-15):** S1 done: 694 Cyprus patients read, 29 with at least one imputed value, MICE m = 20 with predictive mean matching (`results/s1b_diagnostics.md`). S2 done (`results/s2_report.md`): cIMT equation fitted on CUBS, plaque/stenosis calibrated to Johri et al. 2026 and de Weerd et al. 2010; S2b sourced the priors (16 sourced, 2 derived, 2 assumed and varied in S5; Hct by sex still to be checked against the paper's table). S3 done (`results/s3_report.md`): 1D network solver matches the Boileau et al. (2015) reference solutions to 0.02% RMS in pressure (gate passed); compiled engine, about 1 s per patient calibration. S4 in progress (`results/s4_report.md`): steady CFD sweep (160 runs), GCI < 0.6%, Young–Tsai-form surrogate with leave-one-geometry-out error 6.2% median / 16.5% P90 (gate target < 5% not yet met); LES reference cases and pulsatile runs for Ku running. S5–S6 are planned; see `docs/plan.md`.
 
 ## Pipeline
 
@@ -11,7 +11,7 @@ Code for a physics-based counterfactual digital twin of the carotid artery. A st
 | S1 | CUBS data, derived variables (eGFR CKD-EPI 2021, ApoB/ApoA1), provenance labels; MICE m = 20 | `src/carotwin/cubs.py`, `clinical.py`, `mice.py`, `scripts/s1_prepare.py`, `s1b_impute.py` | done |
 | S2 | Structural causal model: risk factors → viscosity, MAP, wall stiffness, flow, diameter, plaque | `src/carotwin/scm.py`, `configs/scm_priors.json`, `scripts/s2_fit.py` | done |
 | S3 | 1D pulsatile CCA–ICA–ECA network (Lax–Wendroff, junctions, RCR outlets), CCA flow inlet scaled from the SCM, compliance calibrated to pulse pressure, cerebral autoregulation (classic / narrow / none) | `src/carotwin/oned.py`, `oned_jit.py`, `carotid.py`, `configs/s3_carotid.json`, `scripts/s3_run.py` | done |
-| S4 | Parametric 3D CFD dataset (OpenFOAM) and stenosis surrogate exported to ONNX | reuses `hemocouple` | planned |
+| S4 | Stenosis CFD (OpenFOAM v2412 in Docker): axisymmetric k-ω SST sweep, GCI, 3D LES (WALE) reference subset, pulsatile URANS for the inertance; Young–Tsai-form loss surrogate | `src/carotwin/cfd.py`, `cfd_pulse.py`, `scripts/s4_cfd.py`, `s4_fit.py`, `s4_les.py`, `s4_pulse.py` | in progress |
 | S5 | Counterfactuals (abduction, action, prediction), Monte Carlo UQ, Sobol indices | | planned |
 | S6 | Verification (Boileau benchmark, GCI), validation against published references, ASME V&V 40 | | planned |
 
@@ -25,6 +25,16 @@ python scripts/s1_prepare.py           # -> data/s1/cohort.json
 python scripts/s1b_impute.py           # -> data/s1/imputed.json, results/s1b_diagnostics.md
 python scripts/s2_fit.py               # -> results/s2_fit.json, results/s2_report.md
 python scripts/s3_run.py               # -> data/benchmark/ (inflow shapes), results/s3_report.md (about 30 s; Boileau comparison needs the journal supplement unpacked in data/benchmark/boileau_supp/)
+```
+
+S4 needs Docker with the `opencfd/openfoam-run:2412` image; OpenFOAM cases are written to `~/carotwin-work/s4` (outside the repository), results to `results/`:
+
+```bash
+python scripts/s4_cfd.py gci             # mesh study, 9 runs        -> results/s4_gci.json
+python scripts/s4_cfd.py sweep --jobs 14 # 32 geometries x 5 flows    -> results/s4_cases.json (about 1.5 h on 24 cores)
+python scripts/s4_fit.py                 # surrogate and checks       -> results/s4_fit.json, results/s4_report.md
+python scripts/s4_les.py --procs 20      # 5 LES + RANS/laminar pairs -> results/s4_les.json (2.5 h to about 1 day per case)
+python scripts/s4_pulse.py run --jobs 3  # pulsatile runs, Ku         -> results/s4_pulse.json (appends to s4_report.md)
 ```
 
 ## Quickstart
