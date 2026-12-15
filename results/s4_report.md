@@ -39,7 +39,18 @@
 | 0.89 | 3.67 | 18–374 | 80195.2 | 1.127 | 4.2% | 700115.7 |
 | 0.91 | 1.82 | 23–339 | 84912.1 | 1.186 | 2.0% | 879522.3 |
 
-## Surrogate across geometries
+## Gate
+
+Rule: |error| ≤ 133.3 Pa (1 mmHg) + 5% of ΔP for at least 95% of the leave-one-geometry-out (LOGO) predictions: all runs of each held-out geometry, predicted from the other 31. The 1 mmHg floor is the unit in which clinical pressures are reported and far below the accuracy required of blood-pressure devices (mean difference ≤ 5 mmHg, ISO 81060-2); the 5% term is above the CFD discretisation error (GCI < 0.6%) and close to the RANS-vs-LES difference.
+
+| Model | within tolerance | worst error / tolerance | |error| median | P90 | max | relative median | P90 | gate |
+|---|---|---|---|---|---|---|---|---|
+| Surrogate: per-geometry Kv, Kt + cubic RBF (primary) | 100.0% | 0.89 | 5 Pa | 80 Pa | 331 Pa | 1.9% | 7.0% | passed |
+| Parametric: global Young–Tsai-form fit | 91.2% | 2.14 | 12 Pa | 287 Pa | 1062 Pa | 6.2% | 16.5% | not met |
+
+The primary surrogate interpolates Kv/r² and Kt of the CFD geometries with a cubic radial basis function (linear polynomial, smoothing 1e-3) in (ln A0/A1, (Ls/D)/3), `carotwin.stenosis.StenosisSurrogate`. Trained range: NASCET 0.30–0.91, Ls/D 1.04–3.93.
+
+## Parametric form across geometries
 
 Kv = r² (a Ls/D + b D1/D0), Kt = t0 + t1 ln r + t2 Ls/D (r = A0/A1), one weighted least-squares fit to all runs:
 

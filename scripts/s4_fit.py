@@ -34,6 +34,12 @@ from scipy.optimize import nnls
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from carotwin.stenosis import StenosisSurrogate  # noqa: E402
+
+GATE_ATOL = 133.3      # Pa, 1 mmHg
+GATE_RTOL = 0.05
+GATE_SHARE = 0.95
+
 
 def geometry_key(r: dict) -> tuple:
     c = r["case"]
@@ -131,6 +137,30 @@ def main() -> int:
         yt += list(np.abs(B @ np.array([ykv, ykt]) - np.array(g["dp"])) / np.array(g["dp"]))
     insample, logo, yt = np.array(insample), np.array(logo), np.array(yt)
 
+    # primary surrogate: per-geometry Kv, Kt interpolated by RBF (carotwin.stenosis); LOGO in Pa
+    def surrogate(gs):
+        return StenosisSurrogate([g["nascet"] for g in gs], [g["length_ratio"] for g in gs],
+                                 [g["Kv"] for g in gs], [g["Kt"] for g in gs])
+    sur = surrogate(geoms)
+    dp_all, abs_rbf, abs_glob = [], [], []
+    for i, g in enumerate(geoms):
+        dp = np.array(g["dp"])
+        held = surrogate([h for j, h in enumerate(geoms) if j != i])
+        kv, kt = (float(k[0]) for k in held.coefficients(g["nascet"], g["length_ratio"]))
+        B = basis(g["case"], np.array(g["q"]))
+        dp_all += list(dp)
+        abs_rbf += list(np.abs(B @ np.array([kv, kt]) - dp))
+        abs_glob += list(np.abs(predict_global(fit_global(geoms, i), g) - dp))
+    dp_all, abs_rbf, abs_glob = map(np.array, (dp_all, abs_rbf, abs_glob))
+    tol = GATE_ATOL + GATE_RTOL * dp_all
+
+    def gate(a):
+        return {"within": float(np.mean(a <= tol)), "worst_ratio": float(np.max(a / tol)),
+                "abs_median_pa": float(np.median(a)), "abs_p90_pa": float(np.percentile(a, 90)),
+                "abs_max_pa": float(a.max()), "rel_median": float(np.median(a / dp_all)),
+                "rel_p90": float(np.percentile(a / dp_all, 90)), "passed": bool(np.mean(a <= tol) >= GATE_SHARE)}
+    gate_rbf, gate_glob = gate(abs_rbf), gate(abs_glob)
+
     # peak velocity ratio u_max / U_t
     ratio, ret, sev = [], [], []
     for g in geoms:
@@ -152,7 +182,10 @@ def main() -> int:
            "u_ratio": "u_max / U_t = c0 + c1 log(Re_t) + c2 s", "u_ratio_coef": cr.tolist(),
            "range": {"nascet": [min(g["nascet"] for g in geoms), max(g["nascet"] for g in geoms)],
                      "length_ratio": [min(g["length_ratio"] for g in geoms), max(g["length_ratio"] for g in geoms)]},
-           "model": sorted({g["model"] for g in geoms})}
+           "model": sorted({g["model"] for g in geoms}),
+           "gate": {"rule": f"|error| <= {GATE_ATOL:g} Pa + {GATE_RTOL:g} dP for >= {GATE_SHARE:.0%} of leave-one-geometry-out runs",
+                    "surrogate": gate_rbf, "parametric": gate_glob},
+           "surrogate": sur.to_dict()}
     (ROOT / "results" / "s4_fit.json").write_text(json.dumps(fit, indent=1))
 
     L = ["# S4: stenosis loss surrogate from the steady CFD sweep", "",
@@ -166,7 +199,23 @@ def main() -> int:
     for g in geoms:
         L.append(f"| {g['nascet']:.2f} | {g['length_ratio']:.2f} | {min(g['re_t']):.0f}–{max(g['re_t']):.0f} | "
                  f"{g['Kv']:.1f} | {g['Kt']:.3f} | {100 * g['max_rel_err']:.1f}% | {young_tsai_k(g['case'])[0]:.1f} |")
-    L += ["", "## Surrogate across geometries", "",
+    L += ["", "## Gate", "",
+          f"Rule: |error| ≤ {GATE_ATOL:g} Pa (1 mmHg) + {100 * GATE_RTOL:g}% of ΔP for at least {100 * GATE_SHARE:.0f}% of the "
+          "leave-one-geometry-out (LOGO) predictions: all runs of each held-out geometry, predicted from the other "
+          f"{len(geoms) - 1}. The 1 mmHg floor is the unit in which clinical pressures are reported and far below the accuracy required of blood-pressure devices (mean difference ≤ 5 mmHg, ISO 81060-2); the 5% term is above the CFD "
+          "discretisation error (GCI < 0.6%) and close to the RANS-vs-LES difference.", "",
+          "| Model | within tolerance | worst error / tolerance | |error| median | P90 | max | relative median | P90 | gate |",
+          "|---|---|---|---|---|---|---|---|---|"]
+    for name, gd in (("Surrogate: per-geometry Kv, Kt + cubic RBF (primary)", gate_rbf),
+                     ("Parametric: global Young–Tsai-form fit", gate_glob)):
+        L.append(f"| {name} | {100 * gd['within']:.1f}% | {gd['worst_ratio']:.2f} | {gd['abs_median_pa']:.0f} Pa | "
+                 f"{gd['abs_p90_pa']:.0f} Pa | {gd['abs_max_pa']:.0f} Pa | {100 * gd['rel_median']:.1f}% | "
+                 f"{100 * gd['rel_p90']:.1f}% | {'passed' if gd['passed'] else 'not met'} |")
+    L += ["", "The primary surrogate interpolates Kv/r² and Kt of the CFD geometries with a cubic radial basis function "
+          "(linear polynomial, smoothing 1e-3) in (ln A0/A1, (Ls/D)/3), `carotwin.stenosis.StenosisSurrogate`. Trained "
+          f"range: NASCET {sur.nascet.min():.2f}–{sur.nascet.max():.2f}, Ls/D {sur.length_ratio.min():.2f}–"
+          f"{sur.length_ratio.max():.2f}.", ""]
+    L += ["## Parametric form across geometries", "",
           "Kv = r² (a Ls/D + b D1/D0), Kt = t0 + t1 ln r + t2 Ls/D (r = A0/A1), one weighted least-squares fit "
           "to all runs:", "",
           "| | a | b | t0 | t1 | t2 |", "|---|---|---|---|---|---|",
