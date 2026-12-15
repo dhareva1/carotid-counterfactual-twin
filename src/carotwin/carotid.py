@@ -11,7 +11,8 @@ Steps
 2. Outlets: R_total = (MAP - p_out) / Q_branch, R1 = rho c / A at the outlet, R2 = R_total - R1;
    compliance split by flow, total compliance calibrated so that the simulated CCA pulse pressure
    equals (SBP - DBP) / pp_amplification.
-3. Inflow: the Boileau et al. (2015) CCA waveform shape scaled to q_cca.
+3. Inflow: a CCA waveform shape (config "inflow_shape": Hoi et al. 2010 older-adult waveform by default,
+   Boileau et al. 2015 as the alternative) scaled to q_cca.
 
 Counterfactual flows (autoregulation) are set by `cf_flows` before the model is built.
 
@@ -59,8 +60,29 @@ def load_config(path: str | Path = ROOT / "configs" / "s3_carotid.json") -> dict
     return json.loads(Path(path).read_text())
 
 
-def load_shape(path: str | Path = ROOT / "data" / "benchmark" / "cca_inlet.dat") -> tuple[np.ndarray, np.ndarray]:
-    """Inflow shape normalised to mean 1 over one period."""
+def load_shape(path: str | Path | None = None, kind: str | None = None, n: int = 200) -> tuple[np.ndarray, np.ndarray]:
+    """Inflow shape normalised to mean 1 over one period, sampled at t = 0 .. period (last = first).
+    path: a two-column file (t, q); otherwise `kind` ('hoi2010' or 'boileau2015', default from the config,
+    "inflow_shape"). hoi2010: Hoi et al. (2010) characteristic CCA feature points, periodic PCHIP."""
+    if path is None:
+        spec = load_config()["inflow_shape"]
+        kind = kind or spec["value"]
+        if kind == "boileau2015":
+            path = ROOT / spec["boileau2015"]["file"]
+        elif kind == "hoi2010":
+            from scipy.interpolate import PchipInterpolator
+            h = spec["hoi2010"]
+            T = h["period_s"]
+            tp = np.array([p[0] for p in h["points_ms_amp"]]) * 1e-3
+            ap = np.array([p[1] for p in h["points_ms_amp"]])
+            tt = np.concatenate([tp[-3:] - T, tp, tp[:3] + T])        # periodic extension
+            aa = np.concatenate([ap[-3:], ap, ap[:3]])
+            t = np.linspace(0.0, T, n + 1)
+            q = PchipInterpolator(tt, aa)(t)
+            q[-1] = q[0]
+            return t, q / (np.trapezoid(q, t) / T)
+        else:
+            raise ValueError(f"unknown inflow shape {kind}")
     d = np.loadtxt(path)
     t, q = d[:, 0], d[:, 1]
     return t, q / (np.trapezoid(q, t) / t[-1])

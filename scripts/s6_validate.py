@@ -9,7 +9,7 @@ A. Lesion-free waveforms. Cohort patients (MICE set 0, one abducted SCM noise sa
    mean and peak flow, peak:average, pulsatility index PI = (peak - end-diastolic) / mean and resistance index
    RI = (peak - end-diastolic) / peak in CCA, ICA and ECA. End-diastolic flow is taken as the cycle minimum.
    The CCA mean flow is an SCM input taken from the same paper and the CCA waveform shape is prescribed
-   (Boileau et al. 2015), so CCA rows check the inputs; the ICA/ECA split over the cycle is a model output.
+   (by default Hoi's own characteristic waveform), so CCA rows check the inputs; the ICA/ECA split over the cycle is a model output.
    CCA time-averaged wall shear stress (1D profile, gamma = 9 and 2) against the in vivo range 1.1-1.3 Pa
    (Reneman & Hoeks 2008, Med Biol Eng Comput 46:499).
 B. Stenosis. Lesions of fixed NASCET (Ls/D 2, at 30% of the ICA) imposed on lesion-free cohort patients,
@@ -186,7 +186,8 @@ def main(argv=None) -> int:
     tw9 = np.array([r["tawss_9"] for r in ok])
     tw2 = np.array([r["tawss_2"] for r in ok])
     flags = np.mean([r["flag"] != "ok" for r in ok])
-    L += ["", "CCA rows check the inputs: the inflow is the Boileau et al. (2015) CCA waveform scaled to the SCM flow. "
+    L += ["", f"CCA rows check the inputs: the inflow is the `{carotid.load_config()['inflow_shape']['value']}` CCA waveform "
+          "(configs/s3_carotid.json, inflow_shape) scaled to the SCM flow. "
           "The ICA and ECA rows are model outputs (split of the CCA flow over the cycle by the outlet Windkessels, "
           "compliance shared in proportion to mean flow, so both outlets have the same RC time). "
           f"Heart rate of the prescribed waveform: {hr:.0f} bpm (Hoi: {HOI_HR[0]} ± {HOI_HR[1]}). "
