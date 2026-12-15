@@ -676,14 +676,16 @@ def _axial_planes(case: Path) -> np.ndarray:
     return np.unique(np.round(pts[:, 0], 9))
 
 
-def les_profile(case: Path, c: StenosisCase) -> dict:
+def les_profile(case: Path, c: StenosisCase, t: Path | None = None, p_mean: np.ndarray | None = None) -> dict:
     """Section means of time-averaged p and axial U of a reconstructed, ascii LES result; cells are binned
-    between axial planes (centroid x differs slightly within a section where the wall tapers)."""
-    t = latest_time(case)
+    between axial planes (centroid x differs slightly within a section where the wall tapers).
+    t: time directory (default: the latest); p_mean: kinematic mean pressure per cell to use instead of
+    the stored pMean (statistical-convergence check, scripts/s4_les_conv.py)."""
+    t = latest_time(case) if t is None else Path(t)
     planes = _axial_planes(case)
     C = _internal_field(t / "C", 3)
     V = _internal_field(t / "V", 1)
-    p = _internal_field(t / "pMean", 1) * c.density
+    p = (_internal_field(t / "pMean", 1) if p_mean is None else p_mean) * c.density
     U = _internal_field(t / "UMean", 3)
     R = _internal_field(t / "UPrime2Mean", 6)          # xx xy xz yy yz zz
     k = 0.5 * (R[:, 0] + R[:, 3] + R[:, 5])
