@@ -36,7 +36,7 @@
              "distension_pct", "nascet", "stenosis_in_range", "calib_flag"],
  "_outputs_doc": "calib_flag (factual row only): 0 compliance calibrated to the pulse-pressure target, 1 target below the reachable PP floor (largest compliance used), 2 above the ceiling (smallest compliance used)",
 
- "mc": {"samples": 200, "seed": 20261215},
+ "mc": {"samples": 250, "seed": 20261215},
  "report_outputs": ["p_mean_mmhg", "q_ica_mls", "q_bed_mls", "cca_tawss_pa", "ica_tawss_pa", "stenosis_dp_mean_mmhg", "ica_out_p_mean_mmhg"],
  "gate": {"_doc": "S5 gate: the cohort median of the per-patient median effect of every condition and report output agrees between seeds, and between the two halves of the MICE sets (0-9 vs 10-19), within max(abs, rel * |value|)",
           "rel": 0.10, "abs": {"p_mean_mmhg": 0.25, "q_ica_mls": 0.02, "q_bed_mls": 0.02, "cca_tawss_pa": 0.01, "ica_tawss_pa": 0.01, "stenosis_dp_mean_mmhg": 0.1, "ica_out_p_mean_mmhg": 0.25}},
