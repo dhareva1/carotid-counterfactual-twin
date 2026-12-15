@@ -11,6 +11,11 @@ s6_validation.md (stenosis tables).
                      Neff et al. 2005 points; two panels, one y-axis each
   fig_s4_les         excess loss of k-omega SST and laminar relative to LES per reference case
   fig_s4_ku          fitted inertance Ku per accepted pulsatile case, pooled median, Young & Tsai 1.2
+  fig_s5_e3          cohort median (IQR over patients) of the per-patient median effect, per intervention,
+                     acute and long horizon, one panel per output (results/s5_summary.json)
+  fig_s5_sobol       total-order Sobol indices, factor x output (runs/s5/sobol_n*.json: indices only)
+
+A figure whose input file is missing is skipped.
 """
 from __future__ import annotations
 
@@ -19,6 +24,7 @@ import re
 from pathlib import Path
 
 import matplotlib
+import matplotlib.ticker
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
@@ -26,6 +32,7 @@ import numpy as np  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "results"
+RUNS = ROOT / "runs" / "s5"
 OUT = RES / "figures"
 
 # reference palette (light mode), slots 1-3 only (validated all-pairs); text in neutral inks
@@ -180,11 +187,83 @@ def fig_s4_ku() -> None:
     save(fig, "fig_s4_ku")
 
 
+E3_OUTPUTS = [("p_mean_mmhg", "Δ CCA mean pressure\n(mmHg)"), ("q_bed_mls", "Δ ICA-territory flow\n(mL/s)"),
+              ("cca_tawss_pa", "Δ CCA TAWSS\n(Pa)"), ("stenosis_dp_mean_mmhg", "Δ stenosis mean ΔP\n(mmHg)")]
+E3_LABELS = {"bp": "do(hypertension = 0)", "bp_target": "BP treated to 130/80", "bmi": "do(BMI ≤ 25)",
+             "diabetes": "do(diabetes = 0)", "egfr": "do(eGFR ≥ 90)", "smoking": "do(smoking = 0)",
+             "all": "all five", "no_plaque": "do(plaque = 0)"}
+
+
+def fig_s5_e3(path: Path = RES / "s5_summary.json") -> None:
+    if not path.exists():
+        print("skip fig_s5_e3: no", path)
+        return
+    S = json.loads(path.read_text())
+    E = S["E3"]
+    ivs = [k for k in E3_LABELS if E.get(f"{k}/acute", {}).get("n", 0) > 0]
+    fig, axes = plt.subplots(1, len(E3_OUTPUTS), figsize=(9.4, 0.42 * len(ivs) + 1.5), sharey=True)
+    y = np.arange(len(ivs))[::-1]
+    for ax, (o, lab) in zip(axes, E3_OUTPUTS):
+        ax.axvline(0, color=INK2, lw=0.8)
+        for h, dy, col in (("acute", 0.13, BLUE), ("long", -0.13, ORANGE)):
+            for yy, iv in zip(y, ivs):
+                r = E.get(f"{iv}/{h}", {}).get(o)
+                if not r:
+                    continue
+                ax.plot(r["iqr"], [yy + dy] * 2, color=col, lw=2, solid_capstyle="round")
+                ax.plot(r["median"], yy + dy, "o", ms=5.5, color=col, mec="white", mew=1.2, zorder=3)
+        ax.set_title(lab, loc="left", fontsize=8.5)
+        ax.grid(axis="y", visible=False)
+        ax.ticklabel_format(axis="x", style="plain", useOffset=False)
+        ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(3, symmetric=False))
+    axes[0].set_yticks(y, [f"{E3_LABELS[iv]}  (n {E[f'{iv}/acute'].get('n', '')})" for iv in ivs])
+    from matplotlib.lines import Line2D
+    fig.legend([Line2D([], [], color=BLUE, marker="o", mec="white"), Line2D([], [], color=ORANGE, marker="o", mec="white")],
+               ["acute", "long horizon"], frameon=False, ncol=2, loc="lower right", bbox_to_anchor=(1.0, -0.02))
+    fig.text(0.01, -0.02, f"Per-patient median effect over {S.get('draws', '?')} draws; dot = cohort median, bar = IQR over "
+             "the patients the intervention acts on.", fontsize=7, color=INK2)
+    fig.tight_layout()
+    save(fig, "fig_s5_e3")
+
+
+def fig_s5_sobol(path: Path | None = None) -> None:
+    files = sorted(RUNS.glob("sobol_n*.json")) if path is None else [path]
+    if not files:
+        print("skip fig_s5_sobol: no runs/s5/sobol_n*.json")
+        return
+    S = json.loads(files[-1].read_text())
+    ST = np.clip(np.array(S["total_order"]).T, 0, 1)          # factors x outputs
+    f, o = S["factors"], S["outputs"]
+    from matplotlib.colors import LinearSegmentedColormap
+    cmap = LinearSegmentedColormap.from_list("seq_blue", ["#ffffff", "#cfe3f9", "#7fb3ee", BLUE, "#0b3f7a"])
+    fig, ax = plt.subplots(figsize=(0.9 * len(o) + 2.6, 0.32 * len(f) + 1.4))
+    im = ax.imshow(ST, cmap=cmap, vmin=0, vmax=1, aspect="auto")
+    for i in range(len(f)):
+        for j in range(len(o)):
+            v = ST[i, j]
+            ax.text(j, i, f"{v:.2f}" if v >= 0.005 else "·", ha="center", va="center", fontsize=7,
+                    color="white" if v > 0.55 else INK, fontweight="bold" if v >= 0.1 else "normal")
+    ax.set_xticks(range(len(o)), [x.replace("_", " ") for x in o], rotation=35, ha="right")
+    ax.set_yticks(range(len(f)), f)
+    ax.grid(False)
+    ax.tick_params(length=0)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    cb = fig.colorbar(im, ax=ax, fraction=0.04, pad=0.02)
+    cb.set_label("total-order index S_T")
+    cb.outline.set_visible(False)
+    ax.set_title(f"Global sensitivity (Saltelli n = {S['n']}, {S['patients']} patients); bold: S_T ≥ 0.1",
+                 loc="left", fontsize=8.5)
+    save(fig, "fig_s5_sobol")
+
+
 def main() -> int:
     fig_s6_waveforms()
     fig_s6_stenosis()
     fig_s4_les()
     fig_s4_ku()
+    fig_s5_e3()
+    fig_s5_sobol()
     return 0
 
 
