@@ -23,9 +23,14 @@ PT = Patient(d_cca_mm=6.5, E_kpa=600, cimt_mm=0.8, mu_mpas=3.6, q_cca_mls=6.5, i
 SEVERITIES = (0.0, 0.3, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9)
 
 
+def re_cell(r: dict) -> str:
+    m = r["stenosis_re_max"]
+    return f"{r['stenosis_re_peak']:.0f} / " + ("–" if m != m else f"{m:.0f}")
+
+
 def table(mode: str, si: float) -> list[str]:
     L = ["| NASCET | ICA flow (mL/s) | collateral (mL/s) | bed flow (mL/s) | ΔP mean (mmHg) | ΔP peak (mmHg) | "
-         "distal ICA mean p (mmHg) | PSV (cm/s) | in CFD range |", "|---|---|---|---|---|---|---|---|---|"]
+         "distal ICA mean p (mmHg) | PSV (cm/s) | peak Re_D / trained max | in CFD range |", "|---|---|---|---|---|---|---|---|---|---|"]
     for s in SEVERITIES:
         t = time.time()
         m = CarotidModel(PT, stenosis=Stenosis(s, 2.0) if s > 0 else None, autoregulation=mode, stump_index=si)
@@ -35,7 +40,7 @@ def table(mode: str, si: float) -> list[str]:
         bed = r.get("q_bed_mls", r["q_ica_mls"])
         L.append(f"| {100 * s:.0f}% | {r['q_ica_mls']:.2f} | {f('q_collateral_mls', 2)} | {bed:.2f} | "
                  f"{f('stenosis_dp_mean_mmhg')} | {f('stenosis_dp_peak_mmhg')} | {f('ica_distal_p_mean_mmhg')} | "
-                 f"{f('psv_cm_s', 0)} | {'–' if s == 0 else ('yes' if r['stenosis_in_range'] else 'no')} |")
+                 f"{f('psv_cm_s', 0)} | {'–' if s == 0 else re_cell(r)} | {'–' if s == 0 else ('yes' if r['stenosis_in_range'] else 'no')} |")
         print(mode, si, s, f"{time.time() - t:.1f}s", flush=True)
     return L + [""]
 
@@ -58,7 +63,7 @@ def main() -> int:
           "collateral supplies (MAP - p_d) / R_c, with R_c set so that an occluded ICA gives a distal pressure "
           "of SI MAP (`collateral_resistance`), and the ICA carries the rest (`stenosed_ica_flow`). The collateral "
           "enters the mean balance only; the collateral flow column uses the simulated mean pressure at the distal "
-          "ICA outlet. The distal resistance is set from a quasi-steady loss on the CCA waveform shape, which is "
+          "ICA outlet. In CFD range: the geometry is inside the convex hull of the trained geometries and the peak Re_D through the lesion is not above the highest Re_D trained there (`StenosisSurrogate.in_range`); outside it the loss is extrapolated in flow. The distal resistance is set from a quasi-steady loss on the CCA waveform shape, which is "
           "more pulsatile than the ICA's; the simulated mean ICA flow can be up to about 2% above the target.", ""]
     (ROOT / "results" / "s4_coupling.md").write_text("\n".join(L))
     print("\n".join(L))

@@ -271,7 +271,12 @@ class CarotidModel:
             p_d = float(np.mean(out["ica_out"]["p"]))        # bed inlet, where the Windkessel sits
             out["stenosis"] = {"nascet": st.nascet, "length_ratio": st.length_ratio,
                                "stump_index": self.stump_index, "q_collateral": self.collateral_flow(p_d),
-                               "in_range": bool(self.surrogate.in_range(st.nascet, st.length_ratio)[0])}
+                               "geometry_in_range": bool(self.surrogate.in_hull(st.nascet, st.length_ratio)[0]),
+                               "re_peak": float(self.surrogate.reynolds(np.max(np.abs(q)), D, self.blood.mu,
+                                                                        self.blood.rho)),
+                               "re_max": float(self.surrogate.max_reynolds(st.nascet, st.length_ratio)[0])}
+            out["stenosis"]["in_range"] = bool(self.surrogate.in_range(st.nascet, st.length_ratio,
+                                                                       out["stenosis"]["re_peak"])[0])
             if self.surrogate.u_ratio is not None:
                 out["stenosis"]["psv"] = float(np.max(self.surrogate.peak_velocity(
                     q, st.nascet, D, self.blood.mu, self.blood.rho)))
@@ -317,6 +322,7 @@ def summary(sim: dict, period: float) -> dict:
                  "ica_distal_p_mean_mmhg": mean(sim["sten_post"], "p") / MMHG,
                  "psv_cm_s": 100 * sim["stenosis"]["psv"] if "psv" in sim["stenosis"] else None,
                  "stenosis_in_range": sim["stenosis"]["in_range"],
+                 "stenosis_re_peak": sim["stenosis"]["re_peak"], "stenosis_re_max": sim["stenosis"]["re_max"],
                  "q_collateral_mls": sim["stenosis"]["q_collateral"] * 1e6,
                  "q_bed_mls": mean(ica, "q") * 1e6 + sim["stenosis"]["q_collateral"] * 1e6}
     return {**extra,

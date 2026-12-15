@@ -97,7 +97,8 @@ def fit_geometries(runs: list[dict]) -> list[dict]:
         out.append({"nascet": key[0], "length_ratio": key[1], "model": key[2], "Kv": float(k[0]), "Kt": float(k[1]),
                     "n": len(rr), "max_rel_err": float(np.max(np.abs(pred - dp) / dp)),
                     "q": q.tolist(), "dp": dp.tolist(), "case": rr[0]["case"],
-                    "u_max": [r["u_max"] for r in rr], "re_t": [r["re_throat"] for r in rr]})
+                    "u_max": [r["u_max"] for r in rr], "re_t": [r["re_throat"] for r in rr],
+                    "re_d": [r["case"]["re_d"] for r in rr]})
     return out
 
 
@@ -140,7 +141,7 @@ def main() -> int:
     # primary surrogate: per-geometry Kv, Kt interpolated by RBF (carotwin.stenosis); LOGO in Pa
     def surrogate(gs):
         return StenosisSurrogate([g["nascet"] for g in gs], [g["length_ratio"] for g in gs],
-                                 [g["Kv"] for g in gs], [g["Kt"] for g in gs])
+                                 [g["Kv"] for g in gs], [g["Kt"] for g in gs], re_max=[max(g["re_d"]) for g in gs])
     sur = surrogate(geoms)
     pulse = ROOT / "results" / "s4_pulse.json"          # Ku from the pulsatile runs (scripts/s4_pulse.py)
     if pulse.exists() and "Ku_pooled" in json.loads(pulse.read_text()):
@@ -197,10 +198,10 @@ def main() -> int:
          f"0.04%), {len(unconv)} rejected, {len(failed)} failed. "
          f"{len(geoms)} geometries with at least 3 flow levels.", "",
          "## Per-geometry fit of the Young–Tsai form", "",
-         "| NASCET | Ls/D | Re_t range | Kv | Kt | max rel. error over its flows | Young–Tsai Kv (Kt = 1.52) |",
-         "|---|---|---|---|---|---|---|"]
+         "| NASCET | Ls/D | Re_D range | Re_t range | Kv | Kt | max rel. error over its flows | Young–Tsai Kv (Kt = 1.52) |",
+         "|---|---|---|---|---|---|---|---|"]
     for g in geoms:
-        L.append(f"| {g['nascet']:.2f} | {g['length_ratio']:.2f} | {min(g['re_t']):.0f}–{max(g['re_t']):.0f} | "
+        L.append(f"| {g['nascet']:.2f} | {g['length_ratio']:.2f} | {min(g['re_d']):.0f}–{max(g['re_d']):.0f} | {min(g['re_t']):.0f}–{max(g['re_t']):.0f} | "
                  f"{g['Kv']:.1f} | {g['Kt']:.3f} | {100 * g['max_rel_err']:.1f}% | {young_tsai_k(g['case'])[0]:.1f} |")
     L += ["", "## Gate", "",
           f"Rule: |error| ≤ {GATE_ATOL:g} Pa (1 mmHg) + {100 * GATE_RTOL:g}% of ΔP for at least {100 * GATE_SHARE:.0f}% of the "

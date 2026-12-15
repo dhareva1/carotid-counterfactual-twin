@@ -51,4 +51,15 @@ def test_fitted_surrogate_loads_and_passes_gate():
     d = json.loads(FIT.read_text())
     sur = StenosisSurrogate.load(FIT)
     assert sur.in_range(0.7, 2.0)[0] and not sur.in_range(0.95, 2.0)[0]
+    # corners of the bounding box that the space-filling design leaves empty are outside the hull
+    lo, hi = sur.nascet.min(), sur.nascet.max()
+    assert lo <= 0.31 and hi >= 0.9
+    assert not sur.in_range(0.31, sur.length_ratio.min())[0] and not sur.in_range(0.9, sur.length_ratio.max())[0]
+    # every training geometry is inside, at its own highest Re_D and not above it
+    for s, lr, re in zip(sur.nascet, sur.length_ratio, sur.re_max):
+        assert sur.in_range(s, lr, re)[0] and not sur.in_range(s, lr, 1.01 * re)[0]
+        assert sur.max_reynolds(s, lr)[0] == pytest.approx(re, rel=1e-9)
+    # the trained Re_D ceiling falls with severity (flow levels were set by a loss window)
+    assert sur.max_reynolds(0.85, 2.0)[0] < sur.max_reynolds(0.6, 2.0)[0]
+    assert np.isnan(sur.max_reynolds(0.95, 2.0)[0])
     assert d["gate"]["surrogate"]["passed"]
