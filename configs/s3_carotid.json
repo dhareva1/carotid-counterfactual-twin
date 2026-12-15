@@ -20,6 +20,12 @@
  "compliance_split": {"status": "assumed", "source": "total peripheral compliance split between ICA and ECA in proportion to mean flow; total calibrated so the simulated CCA pulse pressure matches the target"},
  "pp_amplification": {"value": 1.2, "status": "to_verify", "source": "brachial / carotid pulse pressure ratio used to set the CCA pulse pressure target from SCM SBP - DBP; McEniery et al. 2005 (JACC 46:1753, ACCT) report amplification falling with age but numbers per decade not yet read; placeholder"},
 
+ "collateral": {
+  "_doc": "Circle of Willis (and other intracranial) collateral to the ipsilateral ICA bed, lumped as one resistance R_c from a source at the lesion-free distal pressure (MAP). R_c is set from the carotid stump index SI = stump pressure / MAP: with the ICA occluded the bed is fed only by the collateral, so R_c = (MAP - SI MAP) / demand(SI MAP), demand from the autoregulation mode in use. The stump measurement already includes the drop on the donor side, so R_c is an effective (Thevenin) resistance. stump_index 0 = no collateral.",
+  "stump_index": {"value": 0.55, "sd": 0.226, "status": "sourced", "source": "McCarthy, Park, Koushanpour, Pearce & Yao 1996, Ann Surg 224:297, doi:10.1097/00000658-199609000-00006 (n = 709 CEA): SI = 54.9 +/- 22.6 (stump pressure 46.7 +/- 15.3 mmHg), distribution close to gaussian; consistent with Wang, Leung & Lownie 2016, Can J Neurol Sci 43:538, doi:10.1017/cjn.2016.10 (n = 92): stump pressure 48.7 +/- 15.5 mmHg at MAP 89 +/- 12 mmHg (ratio 0.55), best predicted by contralateral A1 calibre"},
+  "caveat": "stump pressures are measured under anaesthesia with the CCA and ECA clamped (ECA-ophthalmic collateral excluded) and in patients selected for surgery; R_c is taken as fixed (no collateral recruitment over time)"
+ },
+
  "autoregulation": {
   "_doc": "Mean ICA flow under do(): flat inside [lo, hi] mmHg MAP, pressure-passive outside (flow proportional to MAP - p_out from the nearest limit). ECA flow is pressure-passive everywhere.",
   "classic": {"lo": 60.0, "hi": 150.0, "status": "sourced", "source": "Lassen 1959 range as defended by Paulson, Strandgaard, Olesen & Baron 2024, J Cereb Blood Flow Metab 44:1605, doi:10.1177/0271678X241258701"},

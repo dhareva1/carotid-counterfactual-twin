@@ -22,6 +22,11 @@ reference lumen. The CFD loss is the excess over a uniform tube, so the two ICA 
 friction. The distal ICA resistance is lowered by the mean stenosis loss so that the prescribed ICA
 flow is kept (a distal bed that autoregulates); whether the distal pressure is still inside the
 autoregulation range is reported (`summary`).
+
+Collateral (circle of Willis): the ipsilateral bed also receives q_c = (MAP - p_d) / R_c, with p_d the
+distal mean pressure and R_c set from the carotid stump index (configs, "collateral"); the ICA then carries
+bed demand - q_c. The collateral enters the mean balance only: the distal ICA Windkessel resistance is
+(p_d - p_out) / q_ica, so the 1D ICA sees the right mean load (its pulsatile load is approximate).
 Parameters and sources: configs/s3_carotid.json.
 """
 from __future__ import annotations
@@ -102,7 +107,7 @@ class CarotidModel:
     def __init__(self, pt: Patient, cfg: dict | None = None, shape=None, dx: float = 2e-3,
                  q_ica_mls: float | None = None, q_eca_mls: float | None = None, geom: dict | None = None,
                  stenosis: Stenosis | None = None, surrogate: StenosisSurrogate | None = None,
-                 autoregulation: str = "classic"):
+                 autoregulation: str = "classic", stump_index: float | None = None):
         """The tube law is referenced to the end-diastolic state, as in Boileau et al. (2015):
         p = p_ref + beta (sqrt(A) - sqrt(A_ref)), with p_ref = DBP, A_ref from the SCM diameter (taken as
         end-diastolic) and h = cIMT. geom: reference state of a factual model ({"p_ref": ..., "cca": {...},
@@ -110,7 +115,8 @@ class CarotidModel:
 
         stenosis: ICA lesion (see module docstring). The ICA flow given (q_ica_mls or the patient's) is the
         flow without the lesion; with it, `autoregulation` ('classic', 'narrow' or 'none', as in cf_flows)
-        decides how much of it is kept, see `stenosed_ica_flow`."""
+        decides how much of it is kept, see `stenosed_ica_flow`. stump_index: collateral capacity as
+        stump pressure / MAP (default from the config; 0 = no collateral), see `collateral_resistance`."""
         self.cfg = cfg = cfg or load_config()
         self.pt = pt
         t, s = shape if shape is not None else load_shape()
@@ -142,10 +148,15 @@ class CarotidModel:
 
         self.stenosis, self.surrogate, self.autoregulation = None, None, autoregulation
         self.q_ica_free = self.q["ica"]
+        self.stump_index = cfg["collateral"]["stump_index"]["value"] if stump_index is None else stump_index
+        if not 0 <= self.stump_index < 1:
+            raise ValueError("stump_index must be in [0, 1)")
+        self.q_collateral = 0.0
         if stenosis is not None and stenosis.nascet > 0:
             self.stenosis = stenosis
             self.surrogate = surrogate or StenosisSurrogate.load(SURROGATE)
             self.q["ica"] = self.stenosed_ica_flow()
+            self.q_collateral = self.collateral_flow(self.p_mean - self.stenosis_mean_loss())
         self.q_mean = self.q["ica"] + self.q["eca"]
         self.table = (t, s * self.q_mean)
         self.inflow = periodic_interp(*self.table)
@@ -175,23 +186,45 @@ class CarotidModel:
         q = (self.q["ica"] if q_ica is None else q_ica) * s
         return float(np.trapezoid(av * q + at * q * np.abs(q), t) / self.period)
 
-    def stenosed_ica_flow(self) -> float:
-        """Mean ICA flow (m3/s) with the lesion. The lesion-free flow q0 is kept while the distal mean
-        pressure MAP - dP(q0) stays at or above the lower autoregulation limit (the distal bed dilates);
-        below it the bed is at its smallest resistance R_min = (lower limit - p_out) / q0 and the flow
-        solves q R_min = MAP - dP(q) - p_out. With autoregulation 'none' the distal resistance keeps its
-        lesion-free value (MAP - p_out) / q0."""
-        from scipy.optimize import brentq
+    def bed_demand(self, p_d: float) -> float:
+        """Mean flow (m3/s) the ipsilateral ICA bed takes at distal mean pressure p_d (Pa): the lesion-free
+        flow q0 at or above the lower autoregulation limit, and (p_d - p_out) / R_min below it, with
+        R_min = (lower limit - p_out) / q0 (fully dilated bed). With autoregulation 'none' the bed keeps its
+        lesion-free resistance (MAP - p_out) / q0."""
         q0 = self.q_ica_free
-        head = self.p_mean - self.p_out
         if self.autoregulation == "none":
-            r = head / q0
-        else:
-            lo = self.cfg["autoregulation"][self.autoregulation]["lo"] * MMHG
-            if self.p_mean - self.stenosis_mean_loss(q0) >= lo:
-                return q0
-            r = (lo - self.p_out) / q0
-        return brentq(lambda q: q * r - (head - self.stenosis_mean_loss(q)), 1e-12, q0, xtol=1e-14, rtol=1e-10)
+            return q0 * (p_d - self.p_out) / (self.p_mean - self.p_out)
+        lo = self.cfg["autoregulation"][self.autoregulation]["lo"] * MMHG
+        return q0 if p_d >= lo else q0 * (p_d - self.p_out) / (lo - self.p_out)
+
+    def collateral_resistance(self) -> float:
+        """Effective collateral resistance R_c (Pa s/m3) from the stump index SI: with the ICA occluded the
+        distal pressure is the stump pressure SI MAP and the bed is fed by the collateral alone, so
+        R_c = (MAP - SI MAP) / demand(SI MAP). inf when SI = 0 (no collateral)."""
+        if self.stump_index == 0:
+            return math.inf
+        ps = self.stump_index * self.p_mean
+        return (self.p_mean - ps) / self.bed_demand(ps)
+
+    def collateral_flow(self, p_d: float) -> float:
+        """Mean collateral inflow (m3/s) to the ipsilateral bed at distal mean pressure p_d (Pa)."""
+        return (self.p_mean - p_d) / self.collateral_resistance()
+
+    def stenosed_ica_flow(self) -> float:
+        """Mean ICA flow q (m3/s) with the lesion: the distal mean pressure is p_d = MAP - dP(q) and the bed
+        balance is q + collateral_flow(p_d) = bed_demand(p_d). Without collateral this keeps the lesion-free
+        flow while p_d stays at or above the lower autoregulation limit and lets it fall below it. The left
+        side minus the right grows with q, so the root in (0, q0] is unique."""
+        from scipy.optimize import brentq
+
+        def f(q):
+            p_d = self.p_mean - self.stenosis_mean_loss(q)
+            return q + self.collateral_flow(p_d) - self.bed_demand(p_d)
+
+        q0 = self.q_ica_free
+        if f(q0) <= 0:
+            return q0
+        return brentq(f, 1e-12, q0, xtol=1e-14, rtol=1e-10)
 
     def build(self, c_total: float, engine: str = "jit"):
         gam = self.cfg["gamma_profile"]["value"]
@@ -235,7 +268,9 @@ class CarotidModel:
         if self.stenosis is not None:
             st, D = self.stenosis, 2 * self.geom["ica"]["r0"]
             q = out["sten_pre"]["q"]
+            p_d = float(np.mean(out["ica_out"]["p"]))        # bed inlet, where the Windkessel sits
             out["stenosis"] = {"nascet": st.nascet, "length_ratio": st.length_ratio,
+                               "stump_index": self.stump_index, "q_collateral": self.collateral_flow(p_d),
                                "in_range": bool(self.surrogate.in_range(st.nascet, st.length_ratio)[0])}
             if self.surrogate.u_ratio is not None:
                 out["stenosis"]["psv"] = float(np.max(self.surrogate.peak_velocity(
@@ -281,7 +316,9 @@ def summary(sim: dict, period: float) -> dict:
         extra = {"stenosis_dp_mean_mmhg": float(np.mean(dp)), "stenosis_dp_peak_mmhg": float(dp.max()),
                  "ica_distal_p_mean_mmhg": mean(sim["sten_post"], "p") / MMHG,
                  "psv_cm_s": 100 * sim["stenosis"]["psv"] if "psv" in sim["stenosis"] else None,
-                 "stenosis_in_range": sim["stenosis"]["in_range"]}
+                 "stenosis_in_range": sim["stenosis"]["in_range"],
+                 "q_collateral_mls": sim["stenosis"]["q_collateral"] * 1e6,
+                 "q_bed_mls": mean(ica, "q") * 1e6 + sim["stenosis"]["q_collateral"] * 1e6}
     return {**extra,
         "p_sys_mmhg": float(cin["p"].max() / MMHG), "p_dia_mmhg": float(cin["p"].min() / MMHG),
         "p_mean_mmhg": mean(cin, "p") / MMHG,

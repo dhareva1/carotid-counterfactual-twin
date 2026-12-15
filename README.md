@@ -2,7 +2,7 @@
 
 Code for a physics-based counterfactual digital twin of the carotid artery. A structural causal model maps routine clinical risk factors to blood, wall and pressure properties. A pulsatile 1D model with a CFD-trained stenosis surrogate turns those properties into ΔP, flow, PSV and wall shear stress in physical units. Every per-patient counterfactual is reported with a 90% interval.
 
-> **Status (2026-12-15):** S1 done: 694 Cyprus patients read, 29 with at least one imputed value, MICE m = 20 with predictive mean matching (`results/s1b_diagnostics.md`). S2 done (`results/s2_report.md`): cIMT equation fitted on CUBS, plaque/stenosis calibrated to Johri et al. 2026 and de Weerd et al. 2010; S2b sourced the priors (16 sourced, 2 derived, 2 assumed and varied in S5; Hct by sex still to be checked against the paper's table). S3 done (`results/s3_report.md`): 1D network solver matches the Boileau et al. (2015) reference solutions to 0.02% RMS in pressure (gate passed); compiled engine, about 1 s per patient calibration. S4 in progress (`results/s4_report.md`): steady CFD sweep (160 runs), GCI < 0.6%, stenosis-loss surrogate (Young–Tsai form, CFD coefficients interpolated between geometries) passes the gate |error| ≤ 1 mmHg + 5% on all leave-one-geometry-out predictions (median error 5 Pa, max 331 Pa); surrogate coupled into the 1D ICA as a lumped stenosis with autoregulation-limited flow (`results/s4_coupling.md`); LES reference cases and pulsatile runs for Ku running. S5–S6 are planned; see `docs/plan.md`.
+> **Status (2026-12-15):** S1 done: 694 Cyprus patients read, 29 with at least one imputed value, MICE m = 20 with predictive mean matching (`results/s1b_diagnostics.md`). S2 done (`results/s2_report.md`): cIMT equation fitted on CUBS, plaque/stenosis calibrated to Johri et al. 2026 and de Weerd et al. 2010; S2b sourced the priors (16 sourced, 2 derived, 2 assumed and varied in S5; Hct by sex still to be checked against the paper's table). S3 done (`results/s3_report.md`): 1D network solver matches the Boileau et al. (2015) reference solutions to 0.02% RMS in pressure (gate passed); compiled engine, about 1 s per patient calibration. S4 in progress (`results/s4_report.md`): steady CFD sweep (160 runs), GCI < 0.6%, stenosis-loss surrogate (Young–Tsai form, CFD coefficients interpolated between geometries) passes the gate |error| ≤ 1 mmHg + 5% on all leave-one-geometry-out predictions (median error 5 Pa, max 331 Pa); surrogate coupled into the 1D ICA as a lumped stenosis with autoregulation-limited flow and a circle-of-Willis collateral calibrated to the carotid stump index (`results/s4_coupling.md`); LES reference cases and pulsatile runs for Ku running. S5–S6 are planned; see `docs/plan.md`.
 
 ## Pipeline
 
@@ -35,7 +35,7 @@ python scripts/s4_cfd.py sweep --jobs 14 # 32 geometries x 5 flows    -> results
 python scripts/s4_fit.py                 # surrogate and checks       -> results/s4_fit.json, results/s4_report.md
 python scripts/s4_les.py --procs 20      # 5 LES + RANS/laminar pairs -> results/s4_les.json (2.5 h to about 1 day per case)
 python scripts/s4_pulse.py run --jobs 3  # pulsatile runs, Ku         -> results/s4_pulse.json (appends to s4_report.md)
-python scripts/s4_couple.py              # surrogate in the 1D model  -> results/s4_coupling.md (about 1 min)
+python scripts/s4_couple.py              # surrogate in the 1D model  -> results/s4_coupling.md (about 3 min)
 ```
 
 ## Quickstart

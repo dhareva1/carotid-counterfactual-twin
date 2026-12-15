@@ -59,6 +59,7 @@ def test_counterfactual_keeps_reference_state():
 
 
 from carotwin.carotid import MMHG, SURROGATE, CarotidModel, Patient, Stenosis, summary  # noqa: E402
+from carotwin.stenosis import StenosisSurrogate  # noqa: E402
 
 needs_surrogate = pytest.mark.skipif(not SURROGATE.exists(), reason="results/s4_fit.json not built")
 _PT = Patient(d_cca_mm=6.5, E_kpa=600, cimt_mm=0.8, mu_mpas=3.6, q_cca_mls=6.5, ica_fraction=0.7,
@@ -67,7 +68,7 @@ _PT = Patient(d_cca_mm=6.5, E_kpa=600, cimt_mm=0.8, mu_mpas=3.6, q_cca_mls=6.5, 
 
 @needs_surrogate
 def test_stenosis_pressure_drop_and_mass():
-    m = CarotidModel(_PT, stenosis=Stenosis(0.6, 2.0))
+    m = CarotidModel(_PT, stenosis=Stenosis(0.6, 2.0), stump_index=0.0)
     _, sim = m.calibrate()
     r = summary(sim, m.period)
     pre, post = sim["sten_pre"], sim["sten_post"]
@@ -85,17 +86,18 @@ def test_stenosis_pressure_drop_and_mass():
 
 @needs_surrogate
 def test_autoregulation_limits_flow_through_severe_stenosis():
+    """Without collateral (stump_index 0)."""
     q = {}
     for mode in ("classic", "none"):
         for s in (0.5, 0.85):
-            m = CarotidModel(_PT, stenosis=Stenosis(s, 2.0), autoregulation=mode)
+            m = CarotidModel(_PT, stenosis=Stenosis(s, 2.0), autoregulation=mode, stump_index=0.0)
             q[mode, s] = m.q["ica"]
     q0 = _PT.q_cca_mls * _PT.ica_fraction * 1e-6
     assert q["classic", 0.5] == pytest.approx(q0)            # distal pressure above the lower limit
     assert q["none", 0.5] < q0                               # pressure-passive bed loses some flow
     assert q["classic", 0.85] < 0.5 * q0 and q["none", 0.85] < 0.5 * q0
     # below the limit the flow solves q R_min = MAP - dP(q) - p_out
-    m = CarotidModel(_PT, stenosis=Stenosis(0.85, 2.0))
+    m = CarotidModel(_PT, stenosis=Stenosis(0.85, 2.0), stump_index=0.0)
     lo = m.cfg["autoregulation"]["classic"]["lo"] * MMHG
     r_min = (lo - m.p_out) / q0
     assert m.q["ica"] * r_min == pytest.approx(m.p_mean - m.p_out - m.stenosis_mean_loss(), rel=1e-8)
@@ -104,3 +106,41 @@ def test_autoregulation_limits_flow_through_severe_stenosis():
 def test_no_stenosis_unchanged():
     m = CarotidModel(_PT, stenosis=Stenosis(0.0))
     assert m.stenosis is None and m.q["ica"] == pytest.approx(_PT.q_cca_mls * _PT.ica_fraction * 1e-6)
+
+
+# ------------------------------------------------------------------------------- collateral (circle of Willis)
+@needs_surrogate
+def test_collateral_reproduces_stump_pressure():
+    """R_c is defined so that, with the ICA occluded, the bed fed only by the collateral sits at SI MAP.
+    A loss scaled up 1e5 times stands in for the occlusion."""
+    sur = StenosisSurrogate.load(SURROGATE)
+    big = StenosisSurrogate(sur.nascet, sur.length_ratio, np.asarray(sur.kv) * 1e5, np.asarray(sur.kt) * 1e5, sur.ku, sur.u_ratio)
+    for mode in ("classic", "narrow", "none"):
+        m = CarotidModel(_PT, stenosis=Stenosis(0.7, 2.0), surrogate=big, autoregulation=mode, stump_index=0.55)
+        p_d = m.p_mean - m.stenosis_mean_loss()
+        assert m.q["ica"] < 0.01 * m.q_ica_free
+        assert p_d == pytest.approx(0.55 * m.p_mean, rel=0.01)
+        assert m.q["ica"] + m.q_collateral == pytest.approx(m.bed_demand(p_d), rel=1e-6)
+
+
+@needs_surrogate
+def test_collateral_shares_load_and_zero_index_is_no_collateral():
+    for s in (0.5, 0.7, 0.85):
+        a = CarotidModel(_PT, stenosis=Stenosis(s, 2.0), stump_index=0.0)
+        b = CarotidModel(_PT, stenosis=Stenosis(s, 2.0), stump_index=0.55)
+        assert a.q_collateral == 0.0 and b.q_collateral > 0
+        assert b.q["ica"] < a.q["ica"]                                   # collateral unloads the ICA
+        assert b.stenosis_mean_loss() < a.stenosis_mean_loss()           # so the distal pressure is higher
+        assert b.q["ica"] + b.q_collateral >= a.q["ica"] * (1 - 1e-9)   # and the bed gets at least as much
+    m = CarotidModel(_PT)                                                # no lesion: nothing changes
+    assert m.q_collateral == 0.0 and m.q["ica"] == pytest.approx(_PT.q_cca_mls * _PT.ica_fraction * 1e-6)
+
+
+@needs_surrogate
+def test_collateral_in_1d_run():
+    m = CarotidModel(_PT, stenosis=Stenosis(0.75, 2.0), stump_index=0.55)
+    _, sim = m.calibrate()
+    r = summary(sim, m.period)
+    assert r["q_ica_mls"] == pytest.approx(m.q["ica"] * 1e6, rel=0.03)
+    p_d = m.p_mean - m.stenosis_mean_loss()
+    assert r["q_collateral_mls"] == pytest.approx(m.collateral_flow(p_d) * 1e6, rel=0.1)
