@@ -41,6 +41,8 @@ python scripts/s5_run.py mc --variant B1 --procs 20   # ablations B1, B2, B3: fi
 python scripts/s5_run.py nominal         # B4 baseline (one imputation, nominal assumptions)
 python scripts/s5_run.py sobol           # Sobol indices, n = 128 (about 2-3 h on 20 cores)
 python scripts/s5_report.py              # -> results/s5_report.md, results/s5_summary.json
+python scripts/s6_validate.py            # S6 validation vs published data -> results/s6_validation.md, .json
+python scripts/figures.py                # figures from the result files -> results/figures/ (needs numpy + matplotlib; run with a separate venv)
 ```
 
 ## Quickstart
