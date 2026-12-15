@@ -194,12 +194,8 @@ PIMPLE {{ nOuterCorrectors {spec.n_outer}; nCorrectors 2; nNonOrthogonalCorrecto
     bd = case / "constant" / "boundaryData" / "inlet"
     bd.mkdir(parents=True, exist_ok=True)
     (bd / "points").write_text(f"{len(Cf)}\n(\n" + "\n".join(f"({x:.12g} {y:.12g} {z:.12g})" for x, y, z in Cf) + "\n)\n")
-    ts = np.arange(spec.cycles * spec.samples_per_period + 2) * wf.period / spec.samples_per_period
-    U = womersley_velocity(r, ts, wf, c.flow, c.r0, c.nu)
-    for t, u in zip(ts, U):
-        d = bd / _time_name(t)
-        d.mkdir(exist_ok=True)
-        (d / "U").write_text(f"{len(u)}\n(\n" + "\n".join(f"({ui:.10g} 0 0)" for ui in u) + "\n)\n")
+    np.save(case / "inlet_r.npy", r)
+    _write_inflow(case, spec, 0, spec.cycles)
     Ufile = case / "0" / "U"
     txt = Ufile.read_text()
     txt = re.sub(r"inlet \{ type fixedProfile;[^}]*\}",
@@ -207,6 +203,52 @@ PIMPLE {{ nOuterCorrectors {spec.n_outer}; nCorrectors 2; nNonOrthogonalCorrecto
     Ufile.write_text(txt)
     (case / "pulse.json").write_text(json.dumps({"case": asdict(c), "period": wf.period, "cycles": spec.cycles,
                                                  "x_a": xa, "x_b": xb, "t_end": t_end}, indent=1))
+
+
+def _write_inflow(case: Path, spec: PulseSpec, cycle_from: int, cycle_to: int) -> None:
+    c, wf = spec.case, spec.wf
+    bd = Path(case) / "constant" / "boundaryData" / "inlet"
+    if (Path(case) / "inlet_r.npy").exists():
+        r = np.load(Path(case) / "inlet_r.npy")
+    else:                                            # cases written before inlet_r.npy was saved
+        txt = (bd / "points").read_text()
+        pts = np.array(txt[txt.index("(") + 1:txt.rindex(")")].replace("(", " ").replace(")", " ").split(),
+                       dtype=float).reshape(-1, 3)
+        r = np.hypot(pts[:, 1], pts[:, 2])
+    k = np.arange(cycle_from * spec.samples_per_period, cycle_to * spec.samples_per_period + 2)
+    ts = k * wf.period / spec.samples_per_period
+    U = womersley_velocity(r, ts, wf, c.flow, c.r0, c.nu)
+    for t, u in zip(ts, U):
+        d = bd / _time_name(t)
+        d.mkdir(exist_ok=True)
+        (d / "U").write_text(f"{len(u)}\n(\n" + "\n".join(f"({ui:.10g} 0 0)" for ui in u) + "\n)\n")
+
+
+def extend_pulse(case: Path, spec: PulseSpec) -> bool:
+    """Extend a finished case to spec.cycles (more boundaryData, later endTime); True if extended."""
+    case = Path(case)
+    meta = json.loads((case / "pulse.json").read_text())
+    if meta["cycles"] >= spec.cycles:
+        return False
+    _write_inflow(case, spec, meta["cycles"], spec.cycles)
+    t_end = spec.cycles * spec.wf.period
+    cd = case / "system" / "controlDict"
+    cd.write_text(re.sub(r"endTime\s+[^;]+;", f"endTime         {t_end:.10g};", cd.read_text(), count=1))
+    meta.update(cycles=spec.cycles, t_end=t_end)
+    (case / "pulse.json").write_text(json.dumps(meta, indent=1))
+    (case / "result.json").unlink(missing_ok=True)
+    return True
+
+
+def cycle_change(t: np.ndarray, y: np.ndarray, period: float, n: int = 400) -> float:
+    """RMS difference of y between the last two complete cycles, on a uniform grid."""
+    k = int(np.floor(t[-1] / period + 1e-9))
+    if k < 2:
+        return float("nan")
+    g = np.linspace(0, period, n, endpoint=False) + 0.5 * period / n
+    a = np.interp(g + (k - 2) * period, t, y)
+    b = np.interp(g + (k - 1) * period, t, y)
+    return float(np.sqrt(np.mean((a - b) ** 2)))
 
 
 def read_planes(case: Path) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -234,6 +276,8 @@ def run_pulse(foam: DockerFoam, case: Path, spec: PulseSpec) -> dict:
     c, wf = spec.case, spec.wf
     if not (case / "pulse.json").exists():
         write_pulse_case(case, spec, foam)
+    else:
+        extend_pulse(case, spec)
     t0 = time.time()
     foam.run(case, "pimpleFoam", log=f"log.pimpleFoam.{int(t0)}")
     meta = json.loads((case / "pulse.json").read_text())
@@ -242,14 +286,11 @@ def run_pulse(foam: DockerFoam, case: Path, spec: PulseSpec) -> dict:
     tube = womersley_gradient(t, wf, c.flow, c.r0, c.viscosity, c.density) * (meta["x_b"] - meta["x_a"])
     q = c.flow * wf.shape(t)
     dq = c.flow * wf.dshape(t)
-    last = t >= t[-1] - wf.period + 1e-12
-    # cycle-to-cycle change of the excess loss (periodicity check)
-    prev = (t >= t[-1] - 2 * wf.period) & ~last
     ex = dp - tube
-    per = float(np.sqrt(np.mean((np.interp(t[last] - wf.period, t[prev], ex[prev]) - ex[last]) ** 2))
-                / np.sqrt(np.mean(ex[last] ** 2))) if prev.any() else float("nan")
+    last = t >= t[-1] - wf.period + 1e-12
+    per = cycle_change(t, ex, wf.period)                     # Pa
     np.savez_compressed(case / "pulse.npz", t=t, dp=dp, tube=tube, q=q, dq=dq)
     res = {"tag": spec.tag(), "case": asdict(c), "period": wf.period, "cycles": spec.cycles,
-           "periodicity_rms": per, "wall_s": time.time() - t0, "n_samples_last": int(last.sum())}
+           "cycle_change_pa": per, "excess_rms_pa": float(np.sqrt(np.mean(ex[last] ** 2))), "wall_s": time.time() - t0, "n_samples_last": int(last.sum())}
     (case / "result.json").write_text(json.dumps(res, indent=1))
     return res
