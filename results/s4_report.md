@@ -1,11 +1,14 @@
 # S4: stenosis loss surrogate from the steady CFD sweep
 
-184 runs: 184 used (153 with all residuals < 1e-5, 31 stopped at a residual floor < 3e-05; continuing three of those 3000 iterations changed the loss by at most 0.04%), 0 rejected, 0 failed. 32 geometries with at least 3 flow levels.
+230 runs: 230 used (188 with all residuals < 1e-5, 42 stopped at a residual floor < 3e-05; continuing three of those 3000 iterations changed the loss by at most 0.04%), 0 rejected, 0 failed. 40 geometries with at least 3 flow levels.
 
 ## Per-geometry fit of the Young–Tsai form
 
 | NASCET | Ls/D | Re_D range | Re_t range | Kv | Kt | max rel. error over its flows | Young–Tsai Kv (Kt = 1.52) |
 |---|---|---|---|---|---|---|---|
+| 0.30 | 1.00 | 300–1200 | 429–1714 | 0.0 | 0.901 | 18.3% | 263.6 |
+| 0.30 | 2.50 | 300–1200 | 429–1714 | 10.9 | 1.110 | 8.4% | 429.6 |
+| 0.30 | 4.00 | 282–1200 | 404–1714 | 64.6 | 1.223 | 6.9% | 595.5 |
 | 0.30 | 1.41 | 300–1200 | 430–1719 | 0.0 | 0.952 | 13.5% | 312.1 |
 | 0.34 | 2.59 | 268–1200 | 404–1813 | 22.9 | 1.113 | 8.4% | 538.9 |
 | 0.35 | 3.28 | 233–1200 | 358–1845 | 77.4 | 1.120 | 7.3% | 677.1 |
@@ -21,6 +24,8 @@
 | 0.55 | 3.85 | 63–1200 | 139–2648 | 703.8 | 1.056 | 2.9% | 2988.3 |
 | 0.56 | 2.01 | 77–1200 | 175–2719 | 379.2 | 1.059 | 5.0% | 2020.9 |
 | 0.57 | 1.23 | 80–1200 | 188–2822 | 235.7 | 1.126 | 5.2% | 1681.7 |
+| 0.60 | 1.00 | 70–1200 | 176–3000 | 253.5 | 1.171 | 4.6% | 1857.5 |
+| 0.60 | 4.00 | 40–1200 | 101–3000 | 1151.2 | 1.057 | 2.2% | 4970.0 |
 | 0.61 | 3.13 | 44–1198 | 112–3040 | 959.0 | 1.053 | 1.8% | 4310.1 |
 | 0.62 | 3.47 | 38–1123 | 100–2917 | 1145.4 | 1.058 | 1.7% | 5121.5 |
 | 0.64 | 2.40 | 37–962 | 103–2689 | 1048.6 | 1.061 | 1.3% | 5023.8 |
@@ -38,17 +43,20 @@
 | 0.86 | 2.95 | 2–148 | 15–1072 | 30708.4 | 1.119 | 3.6% | 238603.8 |
 | 0.89 | 3.67 | 2–90 | 18–817 | 79893.8 | 1.142 | 4.4% | 700115.7 |
 | 0.91 | 1.82 | 2–58 | 23–657 | 85902.9 | 1.161 | 2.1% | 879522.3 |
+| 0.92 | 1.00 | 2–48 | 25–604 | 72385.9 | 1.175 | 2.6% | 750937.5 |
+| 0.92 | 2.50 | 2–46 | 25–578 | 160207.0 | 1.170 | 2.7% | 1723593.8 |
+| 0.92 | 4.00 | 2–46 | 25–578 | 257875.3 | 1.144 | 4.4% | 2696250.0 |
 
 ## Gate
 
-Rule: |error| ≤ 133.3 Pa (1 mmHg) + 5% of ΔP for at least 95% of the leave-one-geometry-out (LOGO) predictions: all runs of each held-out geometry, predicted from the other 31. The 1 mmHg floor is the unit in which clinical pressures are reported and far below the accuracy required of blood-pressure devices (mean difference ≤ 5 mmHg, ISO 81060-2); the 5% term is above the CFD discretisation error (GCI < 0.6%) and close to the RANS-vs-LES difference.
+Rule: |error| ≤ 133.3 Pa (1 mmHg) + 5% of ΔP for at least 95% of the leave-one-geometry-out (LOGO) predictions: all runs of each held-out geometry, predicted from the other 39. The 1 mmHg floor is the unit in which clinical pressures are reported and far below the accuracy required of blood-pressure devices (mean difference ≤ 5 mmHg, ISO 81060-2); the 5% term is above the CFD discretisation error (GCI < 0.6%) and close to the RANS-vs-LES difference.
 
 | Model | within tolerance | worst error / tolerance | |error| median | P90 | max | relative median | P90 | gate |
 |---|---|---|---|---|---|---|---|---|
-| Surrogate: per-geometry Kv, Kt + cubic RBF (primary) | 100.0% | 0.89 | 10 Pa | 167 Pa | 426 Pa | 1.9% | 6.4% | passed |
-| Parametric: global Young–Tsai-form fit | 89.7% | 2.06 | 21 Pa | 537 Pa | 1800 Pa | 5.9% | 16.0% | not met |
+| Surrogate: per-geometry Kv, Kt + cubic RBF (primary) | 100.0% | 0.67 | 8 Pa | 138 Pa | 409 Pa | 1.9% | 6.3% | passed |
+| Parametric: global Young–Tsai-form fit | 87.4% | 3.24 | 24 Pa | 646 Pa | 2781 Pa | 7.1% | 18.2% | not met |
 
-The primary surrogate interpolates Kv/r² and Kt of the CFD geometries with a cubic radial basis function (linear polynomial, smoothing 1e-3) in (ln A0/A1, (Ls/D)/3), `carotwin.stenosis.StenosisSurrogate`. Trained range: NASCET 0.30–0.91, Ls/D 1.04–3.93.
+The primary surrogate interpolates Kv/r² and Kt of the CFD geometries with a cubic radial basis function (linear polynomial, smoothing 1e-3) in (ln A0/A1, (Ls/D)/3), `carotwin.stenosis.StenosisSurrogate`. Trained range: NASCET 0.30–0.92, Ls/D 1.00–4.00.
 
 ## Parametric form across geometries
 
@@ -56,20 +64,20 @@ Kv = r² (a Ls/D + b D1/D0), Kt = t0 + t1 ln r + t2 Ls/D (r = A0/A1), one weight
 
 | | a | b | t0 | t1 | t2 |
 |---|---|---|---|---|---|
-| CFD fit | 2.91 | 16 | 0.816 | 0.0506 | 0.0608 |
+| CFD fit | 2.45 | 16.9 | 0.756 | 0.0596 | 0.0779 |
 | Young & Tsai (1973) | 26.6 | 52.5 | 1.52 | 0 | 0 |
 
 Relative error on the CFD pressure loss; LOGO = leave one geometry out, all runs of the held-out geometry:
 
 | Model | median | 90th percentile | max |
 |---|---|---|---|
-| CFD surrogate, in sample | 5.5% | 14.3% | 41.6% |
-| CFD surrogate (LOGO) | 5.9% | 16.0% | 49.5% |
-| Young–Tsai, literature coefficients | 124.7% | 367.0% | 753.6% |
+| CFD surrogate, in sample | 6.9% | 17.4% | 42.2% |
+| CFD surrogate (LOGO) | 7.1% | 18.2% | 49.4% |
+| Young–Tsai, literature coefficients | 138.3% | 436.0% | 814.9% |
 
 ## Peak axial velocity
 
-u_max / U_t = 2.332 + -0.156 ln(Re_t) + -0.050 s; median relative error 3.7%, max 15.7% (U_t = Q / A1).
+u_max / U_t = 2.389 + -0.162 ln(Re_t) + -0.069 s; median relative error 4.1%, max 18.8% (U_t = Q / A1).
 
 ## Viscous-limit check
 
@@ -77,11 +85,14 @@ Runs with Re_D ≤ 3: CFD loss over the lubrication-theory loss 8μQ/π ∫(R⁻
 
 | NASCET | Ls/D | Re_t | taper | CFD (Pa) | lubrication (Pa) | ratio |
 |---|---|---|---|---|---|---|
+| 0.92 | 4.00 | 25 | 0.23 | 255.34 | 248.35 | 1.028 |
 | 0.89 | 3.67 | 18 | 0.24 | 78.18 | 75.77 | 1.032 |
 | 0.86 | 2.95 | 15 | 0.29 | 29.88 | 28.52 | 1.047 |
 | 0.84 | 2.66 | 13 | 0.32 | 16.96 | 16.02 | 1.058 |
+| 0.92 | 2.50 | 25 | 0.37 | 165.47 | 155.22 | 1.066 |
 | 0.91 | 1.82 | 23 | 0.50 | 90.56 | 81.10 | 1.117 |
 | 0.86 | 1.04 | 18 | 0.83 | 15.89 | 11.70 | 1.358 |
+| 0.92 | 1.00 | 25 | 0.92 | 84.54 | 62.09 | 1.362 |
 
 ## Pulsatile runs: inertance Ku
 
