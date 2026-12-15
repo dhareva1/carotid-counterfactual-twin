@@ -6,7 +6,11 @@ time loop runs in one compiled function. Differences from oned.Network:
 * Newton iterations at the inlet, junctions and Windkessel outlets use analytic Jacobians
   (oned.Network uses finite differences); both stop at a relative step of 1e-12;
 * probes are recorded on a uniform output grid (linear interpolation in time between steps)
-  rather than at every time step.
+  rather than at every time step;
+* optional lumped stenoses between two segments (`stenoses`), not available in oned.Network: mass
+  conservation, the outgoing characteristic of each side, and a static-pressure drop
+  dP = a_v Q + a_t Q|Q| + a_u dQ/dt (Young & Tsai 1973 form, dQ/dt implicit), as in Stergiopulos et al.
+  (1992, J Biomech 25:1477).
 
 tests/test_oned_jit.py checks that both engines give the same waveforms.
 """
@@ -19,7 +23,7 @@ from numba import njit
 
 from .oned import Blood, Probe, Segment, _Vessel
 
-OUT_JUNCTION, OUT_WINDKESSEL, OUT_ABSORBING = 0, 1, 2
+OUT_JUNCTION, OUT_WINDKESSEL, OUT_ABSORBING, OUT_STENOSIS = 0, 1, 2, 3
 
 
 @njit(cache=True)
@@ -38,6 +42,7 @@ def _probe_values(A, Q, off, beta, A0, p_ext, pseg, pidx, pw, vals):
 def _run(t, t_end, A, Q, pc,
          off, n, dx, A0, beta, k, c0, KR, out_type, R1, R2, C,
          jpar, jstart, jcount, jlist,
+         spar, sdau, sav, sat, sau, sq,
          rho, p_ext, p_out, cfl, tin, qin, period,
          pseg, pidx, pw, t_out, rec):
     nseg = off.shape[0]
@@ -166,6 +171,45 @@ def _run(t, t_end, A, Q, pc,
                 An[off[d]] = x[i + 1]
                 Qn[off[d]] = x[i + 1] * (w2[d] + 4 * (k[d] * x[i + 1] ** 0.25 - c0[d]))
 
+        # lumped stenoses between segment p (end) and d (start)
+        for ss in range(spar.shape[0]):
+            p, d = spar[ss], sdau[ss]
+            e = off[p] + n[p] - 1
+            x, y = A[e], A[off[d]]
+            sc = A0[p] * c0[p]
+            for _ in range(50):
+                up = w1[p] - 4 * (k[p] * x ** 0.25 - c0[p])
+                dup = -k[p] * x ** -0.75
+                ud = w2[d] + 4 * (k[d] * y ** 0.25 - c0[d])
+                dud = k[d] * y ** -0.75
+                qp = x * up
+                dqp = up + x * dup
+                dP = sav[ss] * qp + sat[ss] * qp * abs(qp) + sau[ss] * (qp - sq[ss]) / dt
+                ddP = sav[ss] + 2 * sat[ss] * abs(qp) + sau[ss] / dt
+                r0 = (qp - y * ud) / sc
+                r1 = (beta[p] * (math.sqrt(x) - math.sqrt(A0[p])) - beta[d] * (math.sqrt(y) - math.sqrt(A0[d])) - dP) / beta[p]
+                j00 = dqp / sc
+                j01 = -(ud + y * dud) / sc
+                j10 = (beta[p] / (2 * math.sqrt(x)) - ddP * dqp) / beta[p]
+                j11 = -beta[d] / (2 * math.sqrt(y)) / beta[p]
+                det = j00 * j11 - j01 * j10
+                sx = -(r0 * j11 - j01 * r1) / det
+                sy = -(j00 * r1 - r0 * j10) / det
+                # keep areas positive
+                while x + sx <= 0 or y + sy <= 0:
+                    sx *= 0.5
+                    sy *= 0.5
+                x += sx
+                y += sy
+                if abs(sx) < 1e-12 * x and abs(sy) < 1e-12 * y:
+                    break
+            qp = x * (w1[p] - 4 * (k[p] * x ** 0.25 - c0[p]))
+            An[e] = x
+            Qn[e] = qp
+            An[off[d]] = y
+            Qn[off[d]] = y * (w2[d] + 4 * (k[d] * y ** 0.25 - c0[d]))
+            sq[ss] = qp
+
         # terminal outlets
         for s in range(nseg):
             e = off[s] + n[s] - 1
@@ -214,12 +258,18 @@ class FastNetwork:
 
     def __init__(self, segments: list[Segment], junctions: dict[str, list[str]], inlet: str,
                  inflow_table: tuple[np.ndarray, np.ndarray], blood: Blood = Blood(), dx: float = 1e-3,
-                 cfl: float = 0.9, p_ext: float = 0.0, p_out: float = 0.0, p_init: float | None = None):
+                 cfl: float = 0.9, p_ext: float = 0.0, p_out: float = 0.0, p_init: float | None = None,
+                 stenoses: dict[str, tuple[str, tuple[float, float, float]]] | None = None):
+        """stenoses: {upstream segment: (downstream segment, (a_v, a_t, a_u))}, loss
+        dP = a_v Q + a_t Q|Q| + a_u dQ/dt (Pa, SI units) between the end of one and the start of the other."""
+        stenoses = stenoses or {}
         # order: inlet first, then breadth-first so every junction parent precedes its daughters
         by = {s.name: s for s in segments}
         order = [inlet]
         for nm in order:
             order += junctions.get(nm, [])
+            if nm in stenoses:
+                order.append(stenoses[nm][0])
         if sorted(order) != sorted(by):
             raise ValueError("segments must form a tree rooted at the inlet")
         self.names = order
@@ -241,6 +291,8 @@ class FastNetwork:
             seg = by[nm]
             if nm in junctions:
                 self.out_type[i] = OUT_JUNCTION
+            elif nm in stenoses:
+                self.out_type[i] = OUT_STENOSIS
             elif seg.absorbing:
                 self.out_type[i] = OUT_ABSORBING
             elif seg.windkessel is not None:
@@ -253,9 +305,16 @@ class FastNetwork:
         self.jcount = np.array([len(junctions[p]) for p in pars], dtype=np.int64)
         self.jstart = np.cumsum([0] + list(self.jcount[:-1])).astype(np.int64) if pars else np.zeros(0, np.int64)
         self.jlist = np.array([self.idx[d] for p in pars for d in junctions[p]], dtype=np.int64)
+        sts = list(stenoses.items())
+        self.spar = np.array([self.idx[u] for u, _ in sts], dtype=np.int64)
+        self.sdau = np.array([self.idx[d] for _, (d, _) in sts], dtype=np.int64)
+        self.sav = np.array([float(c[0]) for _, (_, c) in sts])
+        self.sat = np.array([float(c[1]) for _, (_, c) in sts])
+        self.sau = np.array([float(c[2]) for _, (_, c) in sts])
         self.A = np.concatenate([v.A for v in vs])
         self.Q = np.concatenate([v.Q for v in vs])
         self.pc = np.full(len(vs), float(p_init))
+        self.sq = np.array([self.Q[self.off[self.idx[u]] + self.n[self.idx[u]] - 1] for u, _ in sts])
         self.blood, self.cfl, self.p_ext, self.p_out = blood, cfl, p_ext, p_out
         self.tin = np.asarray(inflow_table[0], dtype=float)
         self.qin = np.asarray(inflow_table[1], dtype=float)
@@ -282,6 +341,7 @@ class FastNetwork:
                       self.off, self.n, self.dx, self.A0, self.beta, self.k, self.c0, self.KR,
                       self.out_type, self.R1, self.R2, self.C,
                       self.jpar, self.jstart, self.jcount, self.jlist,
+                      self.spar, self.sdau, self.sav, self.sat, self.sau, self.sq,
                       self.blood.rho, self.p_ext, self.p_out, self.cfl, self.tin, self.qin, self.period,
                       pseg, pidx, pw, t_out, rec)
         for j, pr in enumerate(probes):

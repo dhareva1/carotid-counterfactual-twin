@@ -2,7 +2,7 @@
 
 Code for a physics-based counterfactual digital twin of the carotid artery. A structural causal model maps routine clinical risk factors to blood, wall and pressure properties. A pulsatile 1D model with a CFD-trained stenosis surrogate turns those properties into ΔP, flow, PSV and wall shear stress in physical units. Every per-patient counterfactual is reported with a 90% interval.
 
-> **Status (2026-12-15):** S1 done: 694 Cyprus patients read, 29 with at least one imputed value, MICE m = 20 with predictive mean matching (`results/s1b_diagnostics.md`). S2 done (`results/s2_report.md`): cIMT equation fitted on CUBS, plaque/stenosis calibrated to Johri et al. 2026 and de Weerd et al. 2010; S2b sourced the priors (16 sourced, 2 derived, 2 assumed and varied in S5; Hct by sex still to be checked against the paper's table). S3 done (`results/s3_report.md`): 1D network solver matches the Boileau et al. (2015) reference solutions to 0.02% RMS in pressure (gate passed); compiled engine, about 1 s per patient calibration. S4 in progress (`results/s4_report.md`): steady CFD sweep (160 runs), GCI < 0.6%, stenosis-loss surrogate (Young–Tsai form, CFD coefficients interpolated between geometries) passes the gate |error| ≤ 1 mmHg + 5% on all leave-one-geometry-out predictions (median error 5 Pa, max 331 Pa); LES reference cases and pulsatile runs for Ku running. S5–S6 are planned; see `docs/plan.md`.
+> **Status (2026-12-15):** S1 done: 694 Cyprus patients read, 29 with at least one imputed value, MICE m = 20 with predictive mean matching (`results/s1b_diagnostics.md`). S2 done (`results/s2_report.md`): cIMT equation fitted on CUBS, plaque/stenosis calibrated to Johri et al. 2026 and de Weerd et al. 2010; S2b sourced the priors (16 sourced, 2 derived, 2 assumed and varied in S5; Hct by sex still to be checked against the paper's table). S3 done (`results/s3_report.md`): 1D network solver matches the Boileau et al. (2015) reference solutions to 0.02% RMS in pressure (gate passed); compiled engine, about 1 s per patient calibration. S4 in progress (`results/s4_report.md`): steady CFD sweep (160 runs), GCI < 0.6%, stenosis-loss surrogate (Young–Tsai form, CFD coefficients interpolated between geometries) passes the gate |error| ≤ 1 mmHg + 5% on all leave-one-geometry-out predictions (median error 5 Pa, max 331 Pa); surrogate coupled into the 1D ICA as a lumped stenosis with autoregulation-limited flow (`results/s4_coupling.md`); LES reference cases and pulsatile runs for Ku running. S5–S6 are planned; see `docs/plan.md`.
 
 ## Pipeline
 
@@ -11,7 +11,7 @@ Code for a physics-based counterfactual digital twin of the carotid artery. A st
 | S1 | CUBS data, derived variables (eGFR CKD-EPI 2021, ApoB/ApoA1), provenance labels; MICE m = 20 | `src/carotwin/cubs.py`, `clinical.py`, `mice.py`, `scripts/s1_prepare.py`, `s1b_impute.py` | done |
 | S2 | Structural causal model: risk factors → viscosity, MAP, wall stiffness, flow, diameter, plaque | `src/carotwin/scm.py`, `configs/scm_priors.json`, `scripts/s2_fit.py` | done |
 | S3 | 1D pulsatile CCA–ICA–ECA network (Lax–Wendroff, junctions, RCR outlets), CCA flow inlet scaled from the SCM, compliance calibrated to pulse pressure, cerebral autoregulation (classic / narrow / none) | `src/carotwin/oned.py`, `oned_jit.py`, `carotid.py`, `configs/s3_carotid.json`, `scripts/s3_run.py` | done |
-| S4 | Stenosis CFD (OpenFOAM v2412 in Docker): axisymmetric k-ω SST sweep, GCI, 3D LES (WALE) reference subset, pulsatile URANS for the inertance; Young–Tsai-form loss surrogate | `src/carotwin/cfd.py`, `cfd_pulse.py`, `stenosis.py`, `scripts/s4_cfd.py`, `s4_fit.py`, `s4_les.py`, `s4_pulse.py` | in progress |
+| S4 | Stenosis CFD (OpenFOAM v2412 in Docker): axisymmetric k-ω SST sweep, GCI, 3D LES (WALE) reference subset, pulsatile URANS for the inertance; Young–Tsai-form loss surrogate | `src/carotwin/cfd.py`, `cfd_pulse.py`, `stenosis.py`, `oned_jit.py` (stenosis element), `carotid.py`, `scripts/s4_cfd.py`, `s4_fit.py`, `s4_les.py`, `s4_pulse.py`, `s4_couple.py` | in progress |
 | S5 | Counterfactuals (abduction, action, prediction), Monte Carlo UQ, Sobol indices | | planned |
 | S6 | Verification (Boileau benchmark, GCI), validation against published references, ASME V&V 40 | | planned |
 
@@ -35,6 +35,7 @@ python scripts/s4_cfd.py sweep --jobs 14 # 32 geometries x 5 flows    -> results
 python scripts/s4_fit.py                 # surrogate and checks       -> results/s4_fit.json, results/s4_report.md
 python scripts/s4_les.py --procs 20      # 5 LES + RANS/laminar pairs -> results/s4_les.json (2.5 h to about 1 day per case)
 python scripts/s4_pulse.py run --jobs 3  # pulsatile runs, Ku         -> results/s4_pulse.json (appends to s4_report.md)
+python scripts/s4_couple.py              # surrogate in the 1D model  -> results/s4_coupling.md (about 1 min)
 ```
 
 ## Quickstart

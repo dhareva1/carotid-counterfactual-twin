@@ -52,3 +52,55 @@ def test_counterfactual_keeps_reference_state():
     assert mc.geom["cca"]["r0"] == m.geom["cca"]["r0"] and mc.p_ext == m.p_ext
     fresh = carotid.CarotidModel(low, shape=SHAPE, dx=4e-3)
     assert fresh.p_ext < m.p_ext                       # re-anchoring would move the reference state
+
+
+# ------------------------------------------------------------------------------------------- stenosis (S4)
+
+
+
+from carotwin.carotid import MMHG, SURROGATE, CarotidModel, Patient, Stenosis, summary  # noqa: E402
+
+needs_surrogate = pytest.mark.skipif(not SURROGATE.exists(), reason="results/s4_fit.json not built")
+_PT = Patient(d_cca_mm=6.5, E_kpa=600, cimt_mm=0.8, mu_mpas=3.6, q_cca_mls=6.5, ica_fraction=0.7,
+              sbp=135, dbp=80, map=98)
+
+
+@needs_surrogate
+def test_stenosis_pressure_drop_and_mass():
+    m = CarotidModel(_PT, stenosis=Stenosis(0.6, 2.0))
+    _, sim = m.calibrate()
+    r = summary(sim, m.period)
+    pre, post = sim["sten_pre"], sim["sten_post"]
+    assert np.max(np.abs(pre["q"] - post["q"])) < 1e-9 * np.max(pre["q"])          # mass across the lesion
+    assert r["stenosis_dp_mean_mmhg"] > 0 and r["stenosis_dp_peak_mmhg"] > r["stenosis_dp_mean_mmhg"]
+    # the 1D drop follows the surrogate (quasi-steady, Ku = 0 unless fitted)
+    av, at, au = m.stenosis_loss_coefficients()
+    q = pre["q"]
+    dq = np.gradient(q, pre["t"])
+    model = av * q + at * q * np.abs(q) + au * dq
+    dp = pre["p"] - post["p"]
+    assert np.sqrt(np.mean((dp - model) ** 2)) < 0.01 * np.sqrt(np.mean(dp ** 2))
+    assert abs(r["q_ica_mls"] - 4.55) / 4.55 < 0.03                                 # flow kept (autoregulated)
+
+
+@needs_surrogate
+def test_autoregulation_limits_flow_through_severe_stenosis():
+    q = {}
+    for mode in ("classic", "none"):
+        for s in (0.5, 0.85):
+            m = CarotidModel(_PT, stenosis=Stenosis(s, 2.0), autoregulation=mode)
+            q[mode, s] = m.q["ica"]
+    q0 = _PT.q_cca_mls * _PT.ica_fraction * 1e-6
+    assert q["classic", 0.5] == pytest.approx(q0)            # distal pressure above the lower limit
+    assert q["none", 0.5] < q0                               # pressure-passive bed loses some flow
+    assert q["classic", 0.85] < 0.5 * q0 and q["none", 0.85] < 0.5 * q0
+    # below the limit the flow solves q R_min = MAP - dP(q) - p_out
+    m = CarotidModel(_PT, stenosis=Stenosis(0.85, 2.0))
+    lo = m.cfg["autoregulation"]["classic"]["lo"] * MMHG
+    r_min = (lo - m.p_out) / q0
+    assert m.q["ica"] * r_min == pytest.approx(m.p_mean - m.p_out - m.stenosis_mean_loss(), rel=1e-8)
+
+
+def test_no_stenosis_unchanged():
+    m = CarotidModel(_PT, stenosis=Stenosis(0.0))
+    assert m.stenosis is None and m.q["ica"] == pytest.approx(_PT.q_cca_mls * _PT.ica_fraction * 1e-6)

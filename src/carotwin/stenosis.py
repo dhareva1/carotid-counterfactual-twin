@@ -35,6 +35,7 @@ class StenosisSurrogate:
     kv: np.ndarray                # per-geometry CFD coefficients
     kt: np.ndarray
     ku: float = 0.0
+    u_ratio: tuple | None = None  # u_max / U_t = c0 + c1 ln(Re_t) + c2 s (steady CFD, U_t = Q / A1)
 
     def __post_init__(self):
         self.nascet, self.length_ratio = np.asarray(self.nascet, float), np.asarray(self.length_ratio, float)
@@ -62,14 +63,26 @@ class StenosisSurrogate:
         return (kv * mu * q / (a0 * diameter) + kt * rho / (2 * a0 ** 2) * (r - 1) ** 2 * q * np.abs(q)
                 + self.ku * rho * length_ratio * diameter / a0 * np.asarray(dqdt, float))
 
+    def peak_velocity(self, q, nascet, diameter, mu, rho) -> np.ndarray:
+        """Peak axial velocity in the jet (m/s) at flow q, quasi-steady; the CFD counterpart of PSV."""
+        if self.u_ratio is None:
+            raise ValueError("no peak-velocity fit loaded")
+        d1 = diameter * (1 - nascet)
+        ut = np.abs(np.asarray(q, float)) / (math.pi * d1 ** 2 / 4)
+        re_t = np.maximum(rho * ut * d1 / mu, 1e-12)
+        c0, c1, c2 = self.u_ratio
+        return ut * (c0 + c1 * np.log(re_t) + c2 * nascet)
+
     def to_dict(self) -> dict:
         return {"kernel": KERNEL, "smoothing": SMOOTHING, "length_scale": L_SCALE, "ku": self.ku,
+                "u_ratio": list(self.u_ratio) if self.u_ratio else None,
                 "nascet": self.nascet.tolist(), "length_ratio": self.length_ratio.tolist(),
                 "kv": list(map(float, self.kv)), "kt": list(map(float, self.kt))}
 
     @classmethod
     def from_dict(cls, d: dict) -> "StenosisSurrogate":
-        return cls(d["nascet"], d["length_ratio"], d["kv"], d["kt"], d.get("ku", 0.0))
+        u = d.get("u_ratio")
+        return cls(d["nascet"], d["length_ratio"], d["kv"], d["kt"], d.get("ku", 0.0), tuple(u) if u else None)
 
     @classmethod
     def load(cls, path: str | Path) -> "StenosisSurrogate":

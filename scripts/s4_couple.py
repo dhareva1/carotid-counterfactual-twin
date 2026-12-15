@@ -1,0 +1,57 @@
+"""S4: the CFD stenosis surrogate inside the 1D CCA-ICA-ECA model, for one reference patient.
+
+Usage: python scripts/s4_couple.py   -> results/s4_coupling.md
+
+Severity sweep (NASCET 0-90%, Ls/D 2, lesion at 30% of the ICA) under the three autoregulation
+assumptions. Columns: mean ICA flow, mean and peak translesional loss, mean distal ICA pressure and the
+peak jet velocity (CFD counterpart of PSV). Reference patient: SCM-like mediators of a 60-year-old with
+MAP 98 mmHg; the point is the behaviour of the coupled model, not a clinical prediction.
+"""
+from __future__ import annotations
+
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from carotwin.carotid import CarotidModel, Patient, Stenosis, summary  # noqa: E402
+
+PT = Patient(d_cca_mm=6.5, E_kpa=600, cimt_mm=0.8, mu_mpas=3.6, q_cca_mls=6.5, ica_fraction=0.7,
+             sbp=135, dbp=80, map=98)
+SEVERITIES = (0.0, 0.3, 0.5, 0.6, 0.7, 0.75, 0.8, 0.85, 0.9)
+
+
+def main() -> int:
+    L = ["# S4: stenosis surrogate coupled to the 1D model", "",
+         f"Reference patient: CCA {PT.d_cca_mm} mm, E {PT.E_kpa} kPa, cIMT {PT.cimt_mm} mm, μ {PT.mu_mpas} mPa s, "
+         f"CCA flow {PT.q_cca_mls} mL/s (ICA fraction {PT.ica_fraction}), BP {PT.sbp}/{PT.dbp} (MAP {PT.map}) mmHg. "
+         "Lesion Ls/D = 2 at 30% of the ICA length. Compliance recalibrated to the pulse pressure for each case.", ""]
+    for mode in ("classic", "narrow", "none"):
+        L += [f"## Autoregulation: {mode}", "",
+              "| NASCET | ICA flow (mL/s) | ΔP mean (mmHg) | ΔP peak (mmHg) | distal ICA mean p (mmHg) | PSV (cm/s) | in CFD range |",
+              "|---|---|---|---|---|---|---|"]
+        for s in SEVERITIES:
+            t = time.time()
+            m = CarotidModel(PT, stenosis=Stenosis(s, 2.0) if s > 0 else None, autoregulation=mode)
+            _, sim = m.calibrate()
+            r = summary(sim, m.period)
+            f = (lambda k, d=1: "–" if r.get(k) is None else f"{r[k]:.{d}f}")
+            L.append(f"| {100 * s:.0f}% | {r['q_ica_mls']:.2f} | {f('stenosis_dp_mean_mmhg')} | {f('stenosis_dp_peak_mmhg')} | "
+                     f"{f('ica_distal_p_mean_mmhg')} | {f('psv_cm_s', 0)} | "
+                     f"{'–' if s == 0 else ('yes' if r['stenosis_in_range'] else 'no')} |")
+            print(mode, s, f"{time.time() - t:.1f}s", flush=True)
+        L.append("")
+    L += ["Notes: the distal bed keeps the lesion-free ICA flow while the distal mean pressure stays at or above the "
+          "lower autoregulation limit, and is at its smallest resistance below it (`CarotidModel.stenosed_ica_flow`). "
+          "No collateral flow (circle of Willis) is modelled, so distal pressures in severe stenoses are lower than "
+          "with collaterals. The distal resistance is set from a quasi-steady loss on the CCA waveform shape, which is "
+          "more pulsatile than the ICA's; the simulated mean ICA flow can be up to about 2% above the target.", ""]
+    (ROOT / "results" / "s4_coupling.md").write_text("\n".join(L))
+    print("\n".join(L))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

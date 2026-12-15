@@ -188,7 +188,7 @@ def main() -> int:
            "model": sorted({g["model"] for g in geoms}),
            "gate": {"rule": f"|error| <= {GATE_ATOL:g} Pa + {GATE_RTOL:g} dP for >= {GATE_SHARE:.0%} of leave-one-geometry-out runs",
                     "surrogate": gate_rbf, "parametric": gate_glob},
-           "surrogate": sur.to_dict()}
+           "surrogate": {**sur.to_dict(), "u_ratio": cr.tolist()}}
     (ROOT / "results" / "s4_fit.json").write_text(json.dumps(fit, indent=1))
 
     L = ["# S4: stenosis loss surrogate from the steady CFD sweep", "",

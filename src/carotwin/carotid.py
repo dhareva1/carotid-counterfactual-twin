@@ -14,6 +14,14 @@ Steps
 3. Inflow: the Boileau et al. (2015) CCA waveform shape scaled to q_cca.
 
 Counterfactual flows (autoregulation) are set by `cf_flows` before the model is built.
+
+Stenosis (optional, S4): the ICA is split at `position` (fraction of its length) into "ica" and
+"ica_d", joined by a lumped stenosis with the CFD surrogate loss (carotwin.stenosis):
+dP = Kv mu Q/(A0 D) + Kt rho/(2 A0^2) (A0/A1 - 1)^2 Q|Q| + Ku rho Ls/A0 dQ/dt, with D and A0 the ICA
+reference lumen. The CFD loss is the excess over a uniform tube, so the two ICA segments keep their own
+friction. The distal ICA resistance is lowered by the mean stenosis loss so that the prescribed ICA
+flow is kept (a distal bed that autoregulates); whether the distal pressure is still inside the
+autoregulation range is reported (`summary`).
 Parameters and sources: configs/s3_carotid.json.
 """
 from __future__ import annotations
@@ -27,10 +35,19 @@ import numpy as np
 
 from .oned import Blood, Network, Probe, Segment, periodic_interp
 from .oned_jit import FastNetwork
+from .stenosis import StenosisSurrogate
 
 ROOT = Path(__file__).resolve().parents[2]
 MMHG = 133.322
 SEGMENTS = ("cca", "ica", "eca")
+SURROGATE = ROOT / "results" / "s4_fit.json"
+
+
+@dataclass
+class Stenosis:
+    nascet: float                 # diameter reduction 1 - d_t / D (NASCET)
+    length_ratio: float = 2.0     # Ls / D
+    position: float = 0.3         # along the ICA, fraction of its length
 
 
 def load_config(path: str | Path = ROOT / "configs" / "s3_carotid.json") -> dict:
@@ -83,11 +100,17 @@ def cf_flows(factual: Patient, cf_map: float, mode: str = "classic", cfg: dict |
 
 class CarotidModel:
     def __init__(self, pt: Patient, cfg: dict | None = None, shape=None, dx: float = 2e-3,
-                 q_ica_mls: float | None = None, q_eca_mls: float | None = None, geom: dict | None = None):
+                 q_ica_mls: float | None = None, q_eca_mls: float | None = None, geom: dict | None = None,
+                 stenosis: Stenosis | None = None, surrogate: StenosisSurrogate | None = None,
+                 autoregulation: str = "classic"):
         """The tube law is referenced to the end-diastolic state, as in Boileau et al. (2015):
         p = p_ref + beta (sqrt(A) - sqrt(A_ref)), with p_ref = DBP, A_ref from the SCM diameter (taken as
         end-diastolic) and h = cIMT. geom: reference state of a factual model ({"p_ref": ..., "cca": {...},
-        ...}), kept under do() so the lumen follows the counterfactual pressure; E is still taken from pt."""
+        ...}), kept under do() so the lumen follows the counterfactual pressure; E is still taken from pt.
+
+        stenosis: ICA lesion (see module docstring). The ICA flow given (q_ica_mls or the patient's) is the
+        flow without the lesion; with it, `autoregulation` ('classic', 'narrow' or 'none', as in cf_flows)
+        decides how much of it is kept, see `stenosed_ica_flow`."""
         self.cfg = cfg = cfg or load_config()
         self.pt = pt
         t, s = shape if shape is not None else load_shape()
@@ -95,9 +118,7 @@ class CarotidModel:
         q_ica = pt.q_cca_mls * pt.ica_fraction if q_ica_mls is None else q_ica_mls
         q_eca = pt.q_cca_mls * (1 - pt.ica_fraction) if q_eca_mls is None else q_eca_mls
         self.q = {"ica": q_ica * 1e-6, "eca": q_eca * 1e-6}
-        self.q_mean = self.q["ica"] + self.q["eca"]
-        self.table = (t, s * self.q_mean)
-        self.inflow = periodic_interp(*self.table)
+        self.shape = (t, s)
         self.blood = Blood(cfg["blood_density"]["value"], pt.mu_mpas * 1e-3)
         self.p_out = cfg["p_out"]["value"]
         self.p_mean = pt.map * MMHG
@@ -112,12 +133,22 @@ class CarotidModel:
         if geom is not None:
             self.p_ext = geom["p_ref"]
             self.geom = {"p_ref": geom["p_ref"], **{n: {**geom[n], "E": E} for n in SEGMENTS}}
-            return
-        self.p_ext = pt.dbp * MMHG
-        self.geom = {"p_ref": self.p_ext}
-        for n in SEGMENTS:
-            r = d[n] / 2
-            self.geom[n] = dict(length=cfg[f"length_{n}"]["value"], r0=r, E=E, h0=h_over_r * r)
+        else:
+            self.p_ext = pt.dbp * MMHG
+            self.geom = {"p_ref": self.p_ext}
+            for n in SEGMENTS:
+                r = d[n] / 2
+                self.geom[n] = dict(length=cfg[f"length_{n}"]["value"], r0=r, E=E, h0=h_over_r * r)
+
+        self.stenosis, self.surrogate, self.autoregulation = None, None, autoregulation
+        self.q_ica_free = self.q["ica"]
+        if stenosis is not None and stenosis.nascet > 0:
+            self.stenosis = stenosis
+            self.surrogate = surrogate or StenosisSurrogate.load(SURROGATE)
+            self.q["ica"] = self.stenosed_ica_flow()
+        self.q_mean = self.q["ica"] + self.q["eca"]
+        self.table = (t, s * self.q_mean)
+        self.inflow = periodic_interp(*self.table)
 
     def _r1(self, n: str) -> float:
         g = self.geom[n]
@@ -126,19 +157,67 @@ class CarotidModel:
         c = math.sqrt(seg.beta / (2 * self.blood.rho)) * A ** 0.25
         return self.blood.rho * c / A
 
+    def stenosis_loss_coefficients(self) -> tuple[float, float, float]:
+        """(a_v, a_t, a_u) in SI of dP = a_v Q + a_t Q|Q| + a_u dQ/dt for the ICA stenosis."""
+        st, g = self.stenosis, self.geom["ica"]
+        D = 2 * g["r0"]
+        a0 = math.pi * D ** 2 / 4
+        kv, kt = (float(k[0]) for k in self.surrogate.coefficients(st.nascet, st.length_ratio))
+        r = (1 - st.nascet) ** -2
+        mu, rho = self.blood.mu, self.blood.rho
+        return (kv * mu / (a0 * D), kt * rho / (2 * a0 ** 2) * (r - 1) ** 2,
+                self.surrogate.ku * rho * st.length_ratio * D / a0)
+
+    def stenosis_mean_loss(self, q_ica: float | None = None) -> float:
+        """Quasi-steady mean loss (Pa) over the inflow shape scaled to the mean ICA flow q_ica (m3/s)."""
+        av, at, _ = self.stenosis_loss_coefficients()
+        t, s = self.shape
+        q = (self.q["ica"] if q_ica is None else q_ica) * s
+        return float(np.trapezoid(av * q + at * q * np.abs(q), t) / self.period)
+
+    def stenosed_ica_flow(self) -> float:
+        """Mean ICA flow (m3/s) with the lesion. The lesion-free flow q0 is kept while the distal mean
+        pressure MAP - dP(q0) stays at or above the lower autoregulation limit (the distal bed dilates);
+        below it the bed is at its smallest resistance R_min = (lower limit - p_out) / q0 and the flow
+        solves q R_min = MAP - dP(q) - p_out. With autoregulation 'none' the distal resistance keeps its
+        lesion-free value (MAP - p_out) / q0."""
+        from scipy.optimize import brentq
+        q0 = self.q_ica_free
+        head = self.p_mean - self.p_out
+        if self.autoregulation == "none":
+            r = head / q0
+        else:
+            lo = self.cfg["autoregulation"][self.autoregulation]["lo"] * MMHG
+            if self.p_mean - self.stenosis_mean_loss(q0) >= lo:
+                return q0
+            r = (lo - self.p_out) / q0
+        return brentq(lambda q: q * r - (head - self.stenosis_mean_loss(q)), 1e-12, q0, xtol=1e-14, rtol=1e-10)
+
     def build(self, c_total: float, engine: str = "jit"):
         gam = self.cfg["gamma_profile"]["value"]
         segs = [Segment("cca", gamma=gam, **self.geom["cca"])]
+        stenoses = None
         for n in ("ica", "eca"):
             rt = (self.p_mean - self.p_out) / self.q[n]
+            if n == "ica" and self.stenosis is not None:
+                rt -= self.stenosis_mean_loss() / self.q[n]
             r1 = self._r1(n)
             if r1 >= rt:
                 raise ValueError(f"{n}: characteristic impedance exceeds total resistance")
-            segs.append(Segment(n, gamma=gam, windkessel=(r1, rt - r1, c_total * self.q[n] / self.q_mean),
-                                **self.geom[n]))
+            wk = (r1, rt - r1, c_total * self.q[n] / self.q_mean)
+            g = self.geom[n]
+            if n == "ica" and self.stenosis is not None:
+                if engine != "jit":
+                    raise ValueError("the stenosis element is only in the compiled engine")
+                lp = g["length"] * self.stenosis.position
+                segs.append(Segment("ica", gamma=gam, **{**g, "length": lp}))
+                segs.append(Segment("ica_d", gamma=gam, windkessel=wk, **{**g, "length": g["length"] - lp}))
+                stenoses = {"ica": ("ica_d", self.stenosis_loss_coefficients())}
+            else:
+                segs.append(Segment(n, gamma=gam, windkessel=wk, **g))
         if engine == "jit":
             return FastNetwork(segs, {"cca": ["ica", "eca"]}, "cca", self.table, self.blood, dx=self.dx,
-                               p_ext=self.p_ext, p_out=self.p_out, p_init=self.p_mean)
+                               p_ext=self.p_ext, p_out=self.p_out, p_init=self.p_mean, stenoses=stenoses)
         return Network(segs, {"cca": ["ica", "eca"]}, "cca", self.inflow, self.blood, dx=self.dx,
                        p_ext=self.p_ext, p_out=self.p_out, p_init=self.p_mean)
 
@@ -146,9 +225,21 @@ class CarotidModel:
         net = self.build(c_total, engine)
         probes = {"cca_in": Probe("cca", 0.0), "cca_mid": Probe("cca", 0.5), "ica_out": Probe("ica", 1.0),
                   "eca_out": Probe("eca", 1.0), "ica_in": Probe("ica", 0.0)}
+        if self.stenosis is not None:
+            probes["ica_out"] = Probe("ica_d", 1.0)
+            probes["sten_pre"] = Probe("ica", 1.0)
+            probes["sten_post"] = Probe("ica_d", 0.0)
         cycles = net.run_periodic(self.period, list(probes.values()), tol=tol)
         out = {k: p.arrays() for k, p in probes.items()}
         out["cycles"] = cycles
+        if self.stenosis is not None:
+            st, D = self.stenosis, 2 * self.geom["ica"]["r0"]
+            q = out["sten_pre"]["q"]
+            out["stenosis"] = {"nascet": st.nascet, "length_ratio": st.length_ratio,
+                               "in_range": bool(self.surrogate.in_range(st.nascet, st.length_ratio)[0])}
+            if self.surrogate.u_ratio is not None:
+                out["stenosis"]["psv"] = float(np.max(self.surrogate.peak_velocity(
+                    q, st.nascet, D, self.blood.mu, self.blood.rho)))
         return out
 
     def calibrate(self, target_pp_mmhg: float | None = None, tol_mmhg: float = 0.5, max_it: int = 12) -> tuple[float, dict]:
@@ -184,7 +275,14 @@ def summary(sim: dict, period: float) -> dict:
         return float(np.trapezoid(a[k], t) / period)
     cin, ica, eca = sim["cca_in"], sim["ica_in"], sim["eca_out"]
     A = sim["cca_mid"]["a"]
-    return {
+    extra = {}
+    if "sten_pre" in sim:
+        dp = (sim["sten_pre"]["p"] - sim["sten_post"]["p"]) / MMHG
+        extra = {"stenosis_dp_mean_mmhg": float(np.mean(dp)), "stenosis_dp_peak_mmhg": float(dp.max()),
+                 "ica_distal_p_mean_mmhg": mean(sim["sten_post"], "p") / MMHG,
+                 "psv_cm_s": 100 * sim["stenosis"]["psv"] if "psv" in sim["stenosis"] else None,
+                 "stenosis_in_range": sim["stenosis"]["in_range"]}
+    return {**extra,
         "p_sys_mmhg": float(cin["p"].max() / MMHG), "p_dia_mmhg": float(cin["p"].min() / MMHG),
         "p_mean_mmhg": mean(cin, "p") / MMHG,
         "q_cca_mls": mean(cin, "q") * 1e6, "q_ica_mls": mean(ica, "q") * 1e6, "q_eca_mls": mean(eca, "q") * 1e6,
