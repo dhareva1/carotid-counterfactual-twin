@@ -107,7 +107,8 @@ class CarotidModel:
     def __init__(self, pt: Patient, cfg: dict | None = None, shape=None, dx: float = 2e-3,
                  q_ica_mls: float | None = None, q_eca_mls: float | None = None, geom: dict | None = None,
                  stenosis: Stenosis | None = None, surrogate: StenosisSurrogate | None = None,
-                 autoregulation: str = "classic", stump_index: float | None = None):
+                 autoregulation: str = "classic", stump_index: float | None = None,
+                 map_ref_mmhg: float | None = None, r_collateral: float | None = None, loss_scale: float = 1.0):
         """The tube law is referenced to the end-diastolic state, as in Boileau et al. (2015):
         p = p_ref + beta (sqrt(A) - sqrt(A_ref)), with p_ref = DBP, A_ref from the SCM diameter (taken as
         end-diastolic) and h = cIMT. geom: reference state of a factual model ({"p_ref": ..., "cca": {...},
@@ -116,7 +117,13 @@ class CarotidModel:
         stenosis: ICA lesion (see module docstring). The ICA flow given (q_ica_mls or the patient's) is the
         flow without the lesion; with it, `autoregulation` ('classic', 'narrow' or 'none', as in cf_flows)
         decides how much of it is kept, see `stenosed_ica_flow`. stump_index: collateral capacity as
-        stump pressure / MAP (default from the config; 0 = no collateral), see `collateral_resistance`."""
+        stump pressure / MAP (default from the config; 0 = no collateral), see `collateral_resistance`.
+
+        Counterfactuals: map_ref_mmhg is the MAP at which the given lesion-free ICA flow holds (default: this
+        patient's MAP). The bed then takes the flow the autoregulation curve gives at the distal mean pressure
+        (`bed_demand`), so do() on blood pressure needs only the factual flow and MAP, with or without a
+        lesion. r_collateral (Pa s/m3) overrides the stump-index rule (keep the factual R_c under do()).
+        loss_scale multiplies the surrogate loss coefficients (surrogate error in S5)."""
         self.cfg = cfg = cfg or load_config()
         self.pt = pt
         t, s = shape if shape is not None else load_shape()
@@ -148,6 +155,11 @@ class CarotidModel:
 
         self.stenosis, self.surrogate, self.autoregulation = None, None, autoregulation
         self.q_ica_free = self.q["ica"]
+        self.map_ref = (pt.map if map_ref_mmhg is None else map_ref_mmhg) * MMHG
+        self.loss_scale = loss_scale
+        self._r_collateral = r_collateral
+        if autoregulation not in ("classic", "narrow", "none"):
+            raise ValueError("autoregulation must be 'classic', 'narrow' or 'none'")
         self.stump_index = cfg["collateral"]["stump_index"]["value"] if stump_index is None else stump_index
         if not 0 <= self.stump_index < 1:
             raise ValueError("stump_index must be in [0, 1)")
@@ -157,6 +169,8 @@ class CarotidModel:
             self.surrogate = surrogate or StenosisSurrogate.load(SURROGATE)
             self.q["ica"] = self.stenosed_ica_flow()
             self.q_collateral = self.collateral_flow(self.p_mean - self.stenosis_mean_loss())
+        else:
+            self.q["ica"] = self.bed_demand(self.p_mean)
         self.q_mean = self.q["ica"] + self.q["eca"]
         self.table = (t, s * self.q_mean)
         self.inflow = periodic_interp(*self.table)
@@ -175,9 +189,9 @@ class CarotidModel:
         a0 = math.pi * D ** 2 / 4
         kv, kt = (float(k[0]) for k in self.surrogate.coefficients(st.nascet, st.length_ratio))
         r = (1 - st.nascet) ** -2
-        mu, rho = self.blood.mu, self.blood.rho
-        return (kv * mu / (a0 * D), kt * rho / (2 * a0 ** 2) * (r - 1) ** 2,
-                self.surrogate.ku * rho * st.length_ratio * D / a0)
+        mu, rho, k = self.blood.mu, self.blood.rho, self.loss_scale
+        return (k * kv * mu / (a0 * D), k * kt * rho / (2 * a0 ** 2) * (r - 1) ** 2,
+                k * self.surrogate.ku * rho * st.length_ratio * D / a0)
 
     def stenosis_mean_loss(self, q_ica: float | None = None) -> float:
         """Quasi-steady mean loss (Pa) over the inflow shape scaled to the mean ICA flow q_ica (m3/s)."""
@@ -187,20 +201,25 @@ class CarotidModel:
         return float(np.trapezoid(av * q + at * q * np.abs(q), t) / self.period)
 
     def bed_demand(self, p_d: float) -> float:
-        """Mean flow (m3/s) the ipsilateral ICA bed takes at distal mean pressure p_d (Pa): the lesion-free
-        flow q0 at or above the lower autoregulation limit, and (p_d - p_out) / R_min below it, with
-        R_min = (lower limit - p_out) / q0 (fully dilated bed). With autoregulation 'none' the bed keeps its
-        lesion-free resistance (MAP - p_out) / q0."""
-        q0 = self.q_ica_free
+        """Mean flow (m3/s) the ipsilateral ICA bed takes at distal mean pressure p_d (Pa). q0 (the given
+        lesion-free flow) holds at p_ref = map_ref. Autoregulation 'classic' / 'narrow': flat between the
+        limits lo and hi and pressure-passive outside them, q = q_plateau (p_d - p_out) / (clamp(p_d) - p_out)
+        with q_plateau = q0 (clamp(p_ref) - p_out) / (p_ref - p_out); below lo the bed is fully dilated
+        (R_min = (lo - p_out) / q_plateau). 'none': fixed resistance, q = q0 (p_d - p_out) / (p_ref - p_out)."""
+        q0, po, pr = self.q_ica_free, self.p_out, self.map_ref
         if self.autoregulation == "none":
-            return q0 * (p_d - self.p_out) / (self.p_mean - self.p_out)
-        lo = self.cfg["autoregulation"][self.autoregulation]["lo"] * MMHG
-        return q0 if p_d >= lo else q0 * (p_d - self.p_out) / (lo - self.p_out)
+            return q0 * (p_d - po) / (pr - po)
+        a = self.cfg["autoregulation"][self.autoregulation]
+        lo, hi = a["lo"] * MMHG, a["hi"] * MMHG
+        q_plateau = q0 * (min(max(pr, lo), hi) - po) / (pr - po)
+        return q_plateau * (p_d - po) / (min(max(p_d, lo), hi) - po)
 
     def collateral_resistance(self) -> float:
         """Effective collateral resistance R_c (Pa s/m3) from the stump index SI: with the ICA occluded the
         distal pressure is the stump pressure SI MAP and the bed is fed by the collateral alone, so
-        R_c = (MAP - SI MAP) / demand(SI MAP). inf when SI = 0 (no collateral)."""
+        R_c = (MAP - SI MAP) / demand(SI MAP). inf when SI = 0 (no collateral). r_collateral overrides."""
+        if self._r_collateral is not None:
+            return self._r_collateral
         if self.stump_index == 0:
             return math.inf
         ps = self.stump_index * self.p_mean
@@ -221,10 +240,10 @@ class CarotidModel:
             p_d = self.p_mean - self.stenosis_mean_loss(q)
             return q + self.collateral_flow(p_d) - self.bed_demand(p_d)
 
-        q0 = self.q_ica_free
-        if f(q0) <= 0:
-            return q0
-        return brentq(f, 1e-12, q0, xtol=1e-14, rtol=1e-10)
+        q_hi = self.bed_demand(self.p_mean)          # flow without the lesion at this MAP
+        if f(q_hi) <= 0:
+            return q_hi
+        return brentq(f, 1e-12 * q_hi, q_hi, xtol=1e-14, rtol=1e-10)
 
     def build(self, c_total: float, engine: str = "jit"):
         gam = self.cfg["gamma_profile"]["value"]
@@ -265,6 +284,11 @@ class CarotidModel:
         cycles = net.run_periodic(self.period, list(probes.values()), tol=tol)
         out = {k: p.arrays() for k, p in probes.items()}
         out["cycles"] = cycles
+        # wall shear stress of the 1D velocity profile u = U (g+2)/g (1 - (r/R)^g): tau_w = mu (g+2) Q / (pi R^3)
+        g = self.cfg["gamma_profile"]["value"]
+        for k in ("cca_mid", "ica_in"):
+            a = out[k]
+            out[k]["tau"] = self.blood.mu * (g + 2) * a["q"] / (np.pi * (a["a"] / np.pi) ** 1.5)
         if self.stenosis is not None:
             st, D = self.stenosis, 2 * self.geom["ica"]["r0"]
             q = out["sten_pre"]["q"]
@@ -283,12 +307,18 @@ class CarotidModel:
         return out
 
     def calibrate(self, target_pp_mmhg: float | None = None, tol_mmhg: float = 0.5, max_it: int = 12) -> tuple[float, dict]:
-        """Total compliance that gives the target CCA inlet pulse pressure (secant on log C)."""
+        """Total compliance that gives the target CCA inlet pulse pressure: secant on log C, bounded to RC
+        time constants of 0.02-5 s. PP falls with C towards a floor set by the characteristic impedance
+        and the flow pulsatility, so a low target can be out of reach; then (or if the secant stalls) the
+        target is bracketed on the bounds: out of reach -> the nearer bound is taken and
+        `calibration_note` says so ('pp_below_floor' / 'pp_above_ceiling'), otherwise Brent on log C."""
         if target_pp_mmhg is None:
             target_pp_mmhg = (self.pt.sbp - self.pt.dbp) / self.cfg["pp_amplification"]["value"]
         r_tot = (self.p_mean - self.p_out) / self.q_mean
+        lo, hi = math.log(0.02 / r_tot), math.log(5.0 / r_tot)
         x0, x1 = math.log(1.0 / r_tot), math.log(0.5 / r_tot)      # RC time constant 1 s and 0.5 s
         f = {}
+        self.calibration_note = "ok"
 
         def pp(x):
             if x not in f:
@@ -301,9 +331,22 @@ class CarotidModel:
             f0, f1 = pp(x0), pp(x1)
             if abs(f1) < tol_mmhg:
                 return math.exp(x1), f[x1][1]
-            x0, x1 = x1, x1 - f1 * (x1 - x0) / (f1 - f0)
-            x1 = min(max(x1, math.log(0.02 / r_tot)), math.log(5.0 / r_tot))
-        raise RuntimeError(f"compliance calibration did not reach PP {target_pp_mmhg:.1f} mmHg")
+            if f1 == f0:
+                break
+            x0, x1 = x1, min(max(x1 - f1 * (x1 - x0) / (f1 - f0), lo), hi)
+        # bracket on the bounds (PP decreases with C)
+        f_lo, f_hi = pp(lo), pp(hi)
+        if f_hi > 0:
+            self.calibration_note = "pp_below_floor"
+            return math.exp(hi), f[hi][1]
+        if f_lo < 0:
+            self.calibration_note = "pp_above_ceiling"
+            return math.exp(lo), f[lo][1]
+        from scipy.optimize import brentq
+        x = brentq(pp, lo, hi, xtol=1e-3)
+        if abs(pp(x)) >= tol_mmhg:
+            raise RuntimeError(f"compliance calibration did not reach PP {target_pp_mmhg:.1f} mmHg")
+        return math.exp(x), f[x][1]
 
 
 def summary(sim: dict, period: float) -> dict:
@@ -327,9 +370,11 @@ def summary(sim: dict, period: float) -> dict:
                  "q_bed_mls": mean(ica, "q") * 1e6 + sim["stenosis"]["q_collateral"] * 1e6}
     return {**extra,
         "p_sys_mmhg": float(cin["p"].max() / MMHG), "p_dia_mmhg": float(cin["p"].min() / MMHG),
-        "p_mean_mmhg": mean(cin, "p") / MMHG,
+        "p_mean_mmhg": mean(cin, "p") / MMHG, "ica_out_p_mean_mmhg": mean(sim["ica_out"], "p") / MMHG,
         "q_cca_mls": mean(cin, "q") * 1e6, "q_ica_mls": mean(ica, "q") * 1e6, "q_eca_mls": mean(eca, "q") * 1e6,
         "q_cca_peak_mls": float(cin["q"].max() * 1e6),
         "distension_pct": float(100 * (math.sqrt(A.max()) - math.sqrt(A.min())) / math.sqrt(A.min())),
+        **({"cca_tawss_pa": float(np.mean(np.abs(sim["cca_mid"]["tau"]))),
+            "ica_tawss_pa": float(np.mean(np.abs(sim["ica_in"]["tau"])))} if "tau" in sim["cca_mid"] else {}),
         "cycles": sim["cycles"],
     }

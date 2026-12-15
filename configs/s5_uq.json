@@ -1,0 +1,45 @@
+{
+ "_doc": "S5 counterfactual Monte Carlo and global sensitivity. factors: model assumptions sampled in every Monte Carlo draw (E4) and varied in the Sobol analysis (E5). Each has a distribution, a nominal value (used by the deterministic baseline B4 and as the S3/S4 default) and a status as in scm_priors.json. Per-patient SCM noise U (abduction) and the MICE set are sampled too; U is the patient's own variability and is not a Sobol factor (it is held fixed per patient in E5).",
+
+ "factors": {
+  "autoregulation": {"dist": "choice", "values": ["classic", "narrow", "none"], "nominal": "classic", "status": "sourced", "source": "structural uncertainty: classic 60-150 mmHg (Paulson et al. 2024) vs narrow 80-100 mmHg (2021 reanalysis) vs pressure-passive; equal weights because the debate is open (configs/s3_carotid.json)"},
+  "pp_amplification": {"dist": "uniform", "lo": 1.1, "hi": 1.4, "nominal": 1.2, "status": "assumed", "source": "brachial / carotid pulse pressure ratio; still to_verify in s3_carotid.json; range assumed until the age-specific values (McEniery et al. 2005) are read"},
+  "gamma_profile": {"dist": "choice", "values": [2.0, 9.0], "nominal": 9.0, "status": "sourced", "source": "velocity profile of the 1D model: Poiseuille (Boileau et al. 2015 CCA case) vs blunt (their aortic cases); sets the 1D wall shear stress"},
+  "stump_index": {"dist": "truncnorm", "mean": 0.55, "sd": 0.226, "lo": 0.0, "hi": 0.95, "nominal": 0.55, "status": "sourced", "source": "McCarthy et al. 1996, Ann Surg 224:297 (n = 709): SI 54.9 +/- 22.6; collateral capacity (configs/s3_carotid.json)"},
+  "length_ratio": {"dist": "uniform", "lo": 1.0, "hi": 4.0, "nominal": 2.0, "status": "assumed", "source": "lesion length Ls/D is not in CUBS; the CFD training range (S4 sweep)"},
+  "loss_scale": {"dist": "lognormal", "sigma": 0.0524, "nominal": 1.0, "status": "derived", "source": "surrogate error: leave-one-geometry-out relative error P90 7.0% (results/s4_fit.json), sigma = ln(1.070) / 1.2816"},
+  "ku": {"dist": "uniform", "lo": 0.0, "hi": 1.2, "nominal": 0.6, "status": "derived", "source": "inertance: 0 (quasi-steady) to Young & Tsai 1973 (1.2); pulsatile CFD gives about 0.6 (S4, tentative); its share of the loss is 2-5%"},
+  "b_imt": {"dist": "uniform", "lo": 0.2, "hi": 0.5, "nominal": 0.2, "status": "derived", "source": "link from the cIMT residual to the plaque liability; 0.2 from incident plaque (Tschiderer et al. 2023) is a lower bound for prevalent plaque (scm_priors.json)"},
+  "viscosity_diabetes": {"dist": "uniform", "lo": 0.0, "hi": 0.10, "nominal": 0.0, "status": "assumed", "source": "log-ratio of whole-blood viscosity in diabetes; no pooled effect size (scm_priors.json); 0 to +10% assumed"},
+  "q_bmi_per_unit": {"dist": "uniform", "lo": -0.015, "hi": 0.0, "nominal": 0.0, "status": "assumed", "source": "log-ratio of CCA flow per kg/m2; direction from cerebral blood flow studies (scm_priors.json), size assumed (0 to -7% for +5 kg/m2)"},
+  "wall_age_per_decade": {"dist": "uniform", "lo": 0.15, "hi": 0.25, "nominal": 0.20, "status": "sourced", "source": "range of published age slopes of carotid stiffness (scm_priors.json: Uejima 2020 0.16-0.21, Niu 2013 0.21, MESA 0.19)"}
+ },
+
+ "min_nascet": {"value": 0.30, "source": "below 30% NASCET no lumped loss is added: the surrogate is trained from 30% up, and at 30% the coupled model gives a mean loss of 0.3 mmHg (results/s4_coupling.md)"},
+ "max_nascet": {"value": 0.92, "source": "upper end of the CFD sweep; stenoses above it are clipped and counted"},
+ "lesion_position": {"value": 0.3},
+
+ "interventions": {
+  "_doc": "do() on exogenous risk factors, applied to the factual record; 'min:v' caps the value at v, 'max:v' raises it to at least v. no_plaque acts on the mediators (plaque and stenosis set to 0).",
+  "bp": {"do": {"hypertension": 0}, "label": "do(hypertension = 0)"},
+  "bmi": {"do": {"bmi": "min:25"}, "label": "do(BMI <= 25)"},
+  "diabetes": {"do": {"diabetes": 0}, "label": "do(diabetes = 0)"},
+  "egfr": {"do": {"egfr": "max:90"}, "label": "do(eGFR >= 90)"},
+  "smoking": {"do": {"smoking": 0}, "label": "do(smoking = 0)"},
+  "all": {"do": {"hypertension": 0, "bmi": "min:25", "diabetes": 0, "egfr": "max:90", "smoking": 0}, "label": "all five"},
+  "no_plaque": {"mediators": {"plaque": 0.0, "stenosis_pct": 0.0}, "label": "do(plaque = 0)"}
+ },
+ "horizons": ["acute", "long"],
+
+ "outputs": ["p_sys_mmhg", "p_dia_mmhg", "p_mean_mmhg", "q_ica_mls", "q_bed_mls", "q_collateral_mls",
+             "stenosis_dp_mean_mmhg", "psv_cm_s", "ica_out_p_mean_mmhg", "cca_tawss_pa", "ica_tawss_pa",
+             "distension_pct", "nascet", "stenosis_in_range", "calib_flag"],
+ "_outputs_doc": "calib_flag (factual row only): 0 compliance calibrated to the pulse-pressure target, 1 target below the reachable PP floor (largest compliance used), 2 above the ceiling (smallest compliance used)",
+
+ "mc": {"samples": 200, "seed": 20261215},
+ "report_outputs": ["p_mean_mmhg", "q_ica_mls", "q_bed_mls", "cca_tawss_pa", "ica_tawss_pa", "stenosis_dp_mean_mmhg", "ica_out_p_mean_mmhg"],
+ "gate": {"_doc": "S5 gate: the cohort median of the per-patient median effect of every condition and report output agrees between seeds, and between the two halves of the MICE sets (0-9 vs 10-19), within max(abs, rel * |value|)",
+          "rel": 0.10, "abs": {"p_mean_mmhg": 0.25, "q_ica_mls": 0.02, "q_bed_mls": 0.02, "cca_tawss_pa": 0.01, "ica_tawss_pa": 0.01, "stenosis_dp_mean_mmhg": 0.1, "ica_out_p_mean_mmhg": 0.25}},
+ "sobol": {"n": 128, "patients": 32, "enrich_stenosis": 8, "conditions": ["bp", "all", "no_plaque"],
+           "outputs": ["q_ica_mls", "cca_tawss_pa", "stenosis_dp_mean_mmhg", "p_mean_mmhg"], "seed": 20261216}
+}

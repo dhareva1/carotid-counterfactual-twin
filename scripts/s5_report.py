@@ -1,0 +1,223 @@
+"""S5 report from the Monte Carlo, nominal (B4) and Sobol runs in runs/s5/.
+
+Usage: python scripts/s5_report.py [--tag full]   -> results/s5_report.md, results/s5_summary.json
+
+Effects are counterfactual minus factual within a draw (common random numbers). Per patient: median and
+90% interval over draws. Cohort: median and IQR of the per-patient medians. Only aggregates are written.
+"""
+from __future__ import annotations
+
+import argparse
+import glob
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from carotwin import uq  # noqa: E402
+
+RUNS = ROOT / "runs" / "s5"
+LABEL = {"p_mean_mmhg": "MAP (mmHg)", "q_ica_mls": "ICA flow (mL/s)", "q_bed_mls": "ICA bed flow (mL/s)",
+         "cca_tawss_pa": "CCA TAWSS (Pa)", "ica_tawss_pa": "ICA TAWSS (Pa)",
+         "stenosis_dp_mean_mmhg": "stenosis ΔP (mmHg)", "ica_out_p_mean_mmhg": "distal ICA p (mmHg)"}
+
+
+def load(path: str) -> dict:
+    z = np.load(path, allow_pickle=False)
+    return {k: z[k] for k in z.files}
+
+
+def effects(Y: np.ndarray) -> np.ndarray:
+    """(patients, draws, rows - 1, outputs): counterfactual minus factual."""
+    return Y[:, :, 1:, :] - Y[:, :, :1, :]
+
+
+def affected(E: np.ndarray) -> np.ndarray:
+    """(patients, rows): the intervention changes something for this patient in at least one draw
+    (e.g. do(hypertension = 0) only acts on hypertensive records)."""
+    with np.errstate(all="ignore"):
+        return np.nanmax(np.abs(E), axis=(1, 3)) > 1e-9
+
+
+def cohort_medians(E: np.ndarray) -> np.ndarray:
+    """Median over affected patients of the per-patient median effect, (rows, outputs)."""
+    with np.errstate(all="ignore"):
+        pp = np.nanmedian(E, axis=1)
+        pp = np.where(affected(E)[:, :, None], pp, np.nan)
+        return np.nanmedian(pp, axis=0)
+
+
+def fmt(x: float, d: int = 2) -> str:
+    return "–" if not np.isfinite(x) else f"{x:.{d}f}"
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--tag", default="full")
+    args = ap.parse_args(argv)
+    cfg = uq.load_config()
+    runs = sorted(glob.glob(str(RUNS / f"mc_{args.tag}_seed*.npz")))
+    if not runs:
+        raise SystemExit(f"no runs/s5/mc_{args.tag}_seed*.npz")
+    R = [load(r) for r in runs]
+    main_run = R[0]
+    Y, labels, outs = main_run["Y"], [str(x) for x in main_run["labels"]], [str(x) for x in main_run["outputs"]]
+    rows = labels[1:]
+    rep = cfg["report_outputs"]
+    k = {o: outs.index(o) for o in outs}
+    E = effects(Y)
+    n_pat, n_draw = Y.shape[:2]
+    summary = {"runs": [Path(r).name for r in runs], "patients": int(n_pat), "draws": int(n_draw)}
+    L = ["# S5: counterfactual Monte Carlo and global sensitivity", "",
+         f"Run `{Path(runs[0]).name}`: {n_pat} patients × {n_draw} draws (MICE set, SCM noise U, model assumptions θ "
+         "from `configs/s5_uq.json`), factual + each intervention under the same draw. "
+         f"Failed runs: {int(main_run['failed'])} of {n_pat * n_draw * Y.shape[2]}.", ""]
+    cf = Y[:, :, 0, k["calib_flag"]]
+    shares = {int(c): float(np.mean(cf == c)) for c in (0, 1, 2)}
+    summary["calibration_flags"] = shares
+    L += [f"Compliance calibration: {100 * shares[0]:.1f}% of draws reach the pulse-pressure target; "
+          f"{100 * shares[1]:.1f}% have a target below the reachable PP floor (largest compliance used), "
+          f"{100 * shares[2]:.1f}% above the ceiling (smallest compliance used).", ""]
+
+    # ---- E3
+    med = cohort_medians(E)
+    aff = affected(E)
+    with np.errstate(all="ignore"):
+        pp = np.where(aff[:, :, None], np.nanmedian(E, axis=1), np.nan)   # per-patient medians, affected only
+    L += ["## E3: cohort counterfactuals", "",
+          "Over the patients the intervention acts on (n: effect nonzero in at least one draw): median [IQR] "
+          "of the per-patient median effect (counterfactual − factual).", "",
+          "| Intervention / horizon | n | " + " | ".join(LABEL[o] for o in rep) + " |", "|---|---|" + "---|" * len(rep)]
+    summary["E3"] = {}
+    for r, lab in enumerate(rows):
+        cells = []
+        for o in rep:
+            v = pp[:, r, k[o]]
+            with np.errstate(all="ignore"):
+                q1, q3 = np.nanpercentile(v, [25, 75]) if np.isfinite(v).any() else (np.nan, np.nan)
+            cells.append(f"{fmt(med[r, k[o]], 3)} [{fmt(q1, 3)}, {fmt(q3, 3)}]")
+            summary["E3"].setdefault(lab, {})[o] = {"median": float(med[r, k[o]]), "iqr": [float(q1), float(q3)]}
+        L.append(f"| {lab} | {int(aff[:, r].sum())} | " + " | ".join(cells) + " |")
+        summary["E3"].setdefault(lab, {})["n"] = int(aff[:, r].sum())
+    L.append("")
+
+    # ---- stenosis subgroup
+    nas = Y[:, :, 0, k["nascet"]]
+    has = nas >= cfg["min_nascet"]["value"]
+    L += ["## Factual stenosis (NASCET ≥ 30%)", "",
+          f"{100 * np.mean(has):.1f}% of draws have a lesion that enters the 1D model "
+          f"({100 * np.mean(has.any(axis=1)):.1f}% of patients in at least one draw, "
+          f"{100 * np.mean(has.mean(axis=1) >= 0.5):.1f}% in at least half).", ""]
+    if has.any():
+        dp = Y[:, :, 0, k["stenosis_dp_mean_mmhg"]][has]
+        psv = Y[:, :, 0, k["psv_cm_s"]][has]
+        inr = Y[:, :, 0, k["stenosis_in_range"]][has]
+        r_np = rows.index("no_plaque/acute")
+        bed = E[:, :, r_np, k["q_bed_mls"]][has]
+        dist = E[:, :, r_np, k["ica_out_p_mean_mmhg"]][has]
+        L += ["| Quantity (draws with a lesion) | median | P5–P95 |", "|---|---|---|"]
+        for name, v in (("NASCET", nas[has]), ("mean translesional ΔP (mmHg)", dp), ("PSV (cm/s)", psv),
+                        ("do(plaque = 0): Δ ICA bed flow (mL/s)", bed), ("do(plaque = 0): Δ distal ICA p (mmHg)", dist)):
+            a, b, c = np.nanpercentile(v, [50, 5, 95])
+            L.append(f"| {name} | {fmt(a)} | {fmt(b)}–{fmt(c)} |")
+        L += ["", f"Inside the CFD surrogate range (geometry hull and trained Re_D): {100 * np.nanmean(inr):.1f}% of these draws.", ""]
+        summary["stenosis"] = {"share_draws": float(np.mean(has)), "in_range": float(np.nanmean(inr))}
+
+    # ---- E4
+    L += ["## E4: per-patient uncertainty", "",
+          "Per patient: 90% interval of the effect over draws. Width: median of the interval width over the "
+          "patients the intervention acts on. Excludes 0: share of those patients whose interval lies entirely "
+          "on one side of zero.", "",
+          "| Intervention / horizon | Output | median width | excludes 0 |", "|---|---|---|---|"]
+    with np.errstate(all="ignore"):
+        lo, hi = np.nanpercentile(E, 5, axis=1), np.nanpercentile(E, 95, axis=1)
+    summary["E4"] = {}
+    for r, lab in enumerate(rows):
+        if not lab.endswith("/acute"):
+            continue
+        for o in ("p_mean_mmhg", "q_ica_mls", "cca_tawss_pa"):
+            a = aff[:, r]
+            if not a.any():
+                continue
+            w = np.nanmedian(hi[a, r, k[o]] - lo[a, r, k[o]])
+            ex = np.nanmean((lo[a, r, k[o]] > 0) | (hi[a, r, k[o]] < 0))
+            L.append(f"| {lab} | {LABEL[o]} | {fmt(w, 3)} | {100 * ex:.0f}% |")
+            summary["E4"].setdefault(lab, {})[o] = {"median_width": float(w), "excludes_zero": float(ex)}
+    nom = RUNS / "mc_nominal.npz"
+    if nom.exists():
+        from scipy.stats import kendalltau
+        N = load(str(nom))
+        common = np.intersect1d(N["patients"], main_run["patients"])
+        ia = [int(np.where(main_run["patients"] == p)[0][0]) for p in common]
+        ib = [int(np.where(N["patients"] == p)[0][0]) for p in common]
+        EN = effects(N["Y"])[ib, 0]
+        L += ["", "Ranking of patients by effect: B4 (one imputation, nominal θ, U at its prior mean except the "
+              "abducted cIMT residual) vs the full Monte Carlo median (Kendall τ):", "",
+              "| Intervention | Output | Kendall τ |", "|---|---|---|"]
+        for lab in ("bp/acute", "all/acute"):
+            r = rows.index(lab)
+            for o in ("p_mean_mmhg", "q_ica_mls", "cca_tawss_pa"):
+                a, b = np.nanmedian(E[ia, :, r, k[o]], axis=1), EN[:, r, k[o]]
+                ok = np.isfinite(a) & np.isfinite(b)
+                tau = kendalltau(a[ok], b[ok]).statistic if ok.sum() > 2 else np.nan
+                L.append(f"| {lab} | {LABEL[o]} | {fmt(tau)} |")
+                summary["E4"].setdefault("kendall_b4", {})[f"{lab} {o}"] = float(tau)
+    L.append("")
+
+    # ---- E5
+    sob = sorted(glob.glob(str(RUNS / "sobol_n*.json")))
+    if sob:
+        S = json.loads(Path(sob[-1]).read_text())
+        f, o = S["factors"], S["outputs"]
+        ST, S1 = np.array(S["total_order"]), np.array(S["first_order"])
+        lo_, hi_ = np.array(S["total_order_ci"][0]), np.array(S["total_order_ci"][1])
+        L += ["## E5: global sensitivity (Sobol)", "",
+              f"Saltelli design, n = {S['n']} ({S['evaluations']} patient runs), {S['patients']} patients with fixed U "
+              f"(enriched with lesions), outputs = cohort means over them. Total-order index S_T [90% bootstrap CI]; "
+              "**bold**: S_T ≥ 0.1 (priority for measurement).", "",
+              "| Factor | " + " | ".join(o) + " |", "|---|" + "---|" * len(o)]
+        for i, name in enumerate(f):
+            cells = []
+            for j in range(len(o)):
+                c = f"{fmt(ST[j, i])} [{fmt(lo_[j, i])}, {fmt(hi_[j, i])}]"
+                cells.append(f"**{c}**" if ST[j, i] >= 0.1 else c)
+            L.append(f"| {name} | " + " | ".join(cells) + " |")
+        L.append("")
+        summary["E5"] = {"file": Path(sob[-1]).name}
+
+    # ---- gate
+    tol = cfg["gate"]
+    def close(a, b, o):
+        return abs(a - b) <= max(tol["abs"][o], tol["rel"] * max(abs(a), abs(b)))
+    L += ["## S5 gate: stability", ""]
+    checks = []
+    if len(R) > 1:
+        same = all(np.array_equal(r["patients"], main_run["patients"]) for r in R)
+        meds = [cohort_medians(effects(r["Y"])) for r in R]
+        bad = [(rows[r], o) for r in range(len(rows)) for o in rep
+               if not all(close(m[r, k[o]], meds[0][r, k[o]], o) for m in meds[1:])]
+        checks.append(("seeds", same and not bad, f"{len(R)} seeds; {len(bad)} of {len(rows) * len(rep)} cohort medians outside tolerance" + (f": {bad[:4]}" if bad else "")))
+    ms = np.floor(main_run["theta_unit"][:, :, -1] * uq.N_MICE)
+    halves = []
+    for lo_set, hi_set in ((0, 9), (10, 19)):
+        mask = (ms >= lo_set) & (ms <= hi_set)
+        Eh = np.where(mask[:, :, None, None], E, np.nan)
+        halves.append(cohort_medians(Eh))
+    bad = [(rows[r], o) for r in range(len(rows)) for o in rep if not close(halves[0][r, k[o]], halves[1][r, k[o]], o)]
+    checks.append(("MICE sets 0-9 vs 10-19", not bad, f"{len(bad)} of {len(rows) * len(rep)} cohort medians outside tolerance" + (f": {bad[:4]}" if bad else "")))
+    L += ["| Check | Passed | Detail |", "|---|---|---|"] + [f"| {a} | {'yes' if b else 'no'} | {c} |" for a, b, c in checks]
+    L += ["", f"Tolerance: max({tol['abs']}, {tol['rel']:.0%} of the value).", ""]
+    summary["gate"] = {a: bool(b) for a, b, _ in checks}
+
+    (ROOT / "results" / "s5_report.md").write_text("\n".join(L) + "\n")
+    (ROOT / "results" / "s5_summary.json").write_text(json.dumps(summary, indent=1))
+    print("\n".join(L))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
