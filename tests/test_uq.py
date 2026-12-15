@@ -159,3 +159,18 @@ def test_holm():
     a = holm(p)
     assert np.isnan(a[2])
     np.testing.assert_allclose(a[[0, 3, 1, 4]], [0.04, 0.09, 0.09, 0.2])
+
+
+def test_mediator_do_bp_target():
+    from carotwin import scm
+    P = scm.load_params()
+    f = {"sbp": 150.0, "dbp": 85.0, "map": 85 + 65 / 3, "E_kpa": 600.0, "plaque": 1.0, "stenosis_pct": 40.0}
+    spec = uq.load_config()["interventions"]["bp_target"]
+    cf = uq.mediator_do(P, f, spec, {"hypertension": 1})
+    assert (cf["sbp"], cf["dbp"]) == (130.0, 80.0) and cf["map"] == pytest.approx(80 + 50 / 3)
+    assert cf["E_kpa"] == pytest.approx(600 * math.exp(P["wall_map_per_mmhg"]["value"] * (cf["map"] - f["map"])))
+    assert uq.mediator_do(P, f, spec, {"hypertension": 0}) == f                  # only treated patients
+    low = {**f, "sbp": 120.0, "dbp": 70.0, "map": 70 + 50 / 3}
+    assert uq.mediator_do(P, low, spec, {"hypertension": 1}) == low              # already at target
+    np_ = uq.mediator_do(P, f, uq.load_config()["interventions"]["no_plaque"], {"hypertension": 1})
+    assert np_["plaque"] == 0.0 and np_["stenosis_pct"] == 0.0 and np_["E_kpa"] == f["E_kpa"]

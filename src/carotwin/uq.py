@@ -133,6 +133,20 @@ def do_record(x: dict, do: dict) -> dict:
     return out
 
 
+def mediator_do(P: dict, f_med: dict, spec: dict, x: dict) -> dict:
+    """Intervention on the mediators (no_plaque, bp_target): values or caps ('min:v' / 'max:v' as in
+    do_record) applied to the factual mediators, only for records matching spec['if'] (all records if
+    absent). A change of SBP or DBP recomputes MAP and moves the stiffness by the SCM's pressure slope
+    (E ~ exp(wall_map_per_mmhg * MAP)), as the structural equation for E does."""
+    if any(x[k] != v for k, v in spec.get("if", {}).items()):
+        return dict(f_med)
+    cf = do_record(f_med, spec["mediators"])
+    if "sbp" in spec["mediators"] or "dbp" in spec["mediators"]:
+        cf["map"] = cf["dbp"] + (cf["sbp"] - cf["dbp"]) / 3
+        cf["E_kpa"] = f_med["E_kpa"] * math.exp(P["wall_map_per_mmhg"]["value"] * (cf["map"] - f_med["map"]))
+    return cf
+
+
 # ---------------------------------------------------------------- one draw
 
 def _lesion(ctx: Context, med: dict, th: dict) -> carotid.Stenosis | None:
@@ -219,7 +233,7 @@ def run_draw(ctx: Context, i: int, th: dict, U: dict | None, rng: np.random.Gene
                     else:
                         _, cf = scm.counterfactual(P, x, U, do, h)
                 else:
-                    cf = {**f_med, **spec["mediators"]}
+                    cf = mediator_do(P, f_med, spec, x)
                 geom = copy.deepcopy(fm.geom)
                 if h == "long" and "do" in spec:
                     for n in carotid.SEGMENTS:

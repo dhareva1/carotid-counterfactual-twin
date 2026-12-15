@@ -2,8 +2,8 @@
  "_doc": "S5 counterfactual Monte Carlo and global sensitivity. factors: model assumptions sampled in every Monte Carlo draw (E4) and varied in the Sobol analysis (E5). Each has a distribution, a nominal value (used by the deterministic baseline B4 and as the S3/S4 default) and a status as in scm_priors.json. Per-patient SCM noise U (abduction) and the MICE set are sampled too; U is the patient's own variability and is not a Sobol factor (it is held fixed per patient in E5).",
 
  "factors": {
-  "autoregulation": {"dist": "choice", "values": ["classic", "narrow", "none"], "nominal": "classic", "status": "sourced", "source": "structural uncertainty: classic 60-150 mmHg (Paulson et al. 2024) vs narrow 80-100 mmHg (2021 reanalysis) vs pressure-passive; equal weights because the debate is open (configs/s3_carotid.json)"},
-  "pp_amplification": {"dist": "uniform", "lo": 1.1, "hi": 1.4, "nominal": 1.2, "status": "assumed", "source": "brachial / carotid pulse pressure ratio; still to_verify in s3_carotid.json; range assumed until the age-specific values (McEniery et al. 2005) are read"},
+  "autoregulation": {"dist": "choice", "values": ["classic", "narrow", "none"], "nominal": "classic", "status": "sourced", "source": "structural uncertainty: classic 60-150 mmHg (Paulson et al. 2024) vs narrow 80-100 mmHg (Wang & Payne 2024, J Cereb Blood Flow Metab 44:1191) vs pressure-passive; equal weights because the debate is open (configs/s3_carotid.json)"},
+  "pp_amplification": {"dist": "uniform", "lo": 1.0, "hi": 1.25, "nominal": 1.1, "status": "sourced", "source": "brachial / carotid pulse pressure ratio; Segers et al. 2009, Hypertension 54:414 (n = 1873, 35-55 y): amplification relative to carotid PP 13-20% on average, 8-25% across age and sex groups, falling with age; CUBS patients are older, so 1.0-1.25 (configs/s3_carotid.json)"},
   "gamma_profile": {"dist": "choice", "values": [2.0, 9.0], "nominal": 9.0, "status": "sourced", "source": "velocity profile of the 1D model: Poiseuille (Boileau et al. 2015 CCA case) vs blunt (their aortic cases); sets the 1D wall shear stress"},
   "stump_index": {"dist": "truncnorm", "mean": 0.55, "sd": 0.226, "lo": 0.0, "hi": 0.95, "nominal": 0.55, "status": "sourced", "source": "McCarthy et al. 1996, Ann Surg 224:297 (n = 709): SI 54.9 +/- 22.6; collateral capacity (configs/s3_carotid.json)"},
   "length_ratio": {"dist": "uniform", "lo": 1.0, "hi": 4.0, "nominal": 2.0, "status": "assumed", "source": "lesion length Ls/D is not in CUBS; the CFD training range (S4 sweep)"},
@@ -20,13 +20,14 @@
  "lesion_position": {"value": 0.3},
 
  "interventions": {
-  "_doc": "do() on exogenous risk factors, applied to the factual record; 'min:v' caps the value at v, 'max:v' raises it to at least v. no_plaque acts on the mediators (plaque and stenosis set to 0).",
-  "bp": {"do": {"hypertension": 0}, "label": "do(hypertension = 0)"},
+  "_doc": "do() on exogenous risk factors, applied to the factual record; 'min:v' caps the value at v, 'max:v' raises it to at least v. no_plaque and bp_target act on the mediators (uq.mediator_do). bp: the record becomes normotensive, so SBP and DBP move to the same percentile of the normotensive distribution (an 'as if not hypertensive' contrast; the hypertensive prior is treated hypertension, NHANES); bp_target: hypertensive patients treated to the guideline target, SBP and DBP capped.",
+  "bp": {"do": {"hypertension": 0}, "label": "do(hypertension = 0): normotensive BP distribution, same percentile"},
   "bmi": {"do": {"bmi": "min:25"}, "label": "do(BMI <= 25)"},
   "diabetes": {"do": {"diabetes": 0}, "label": "do(diabetes = 0)"},
   "egfr": {"do": {"egfr": "max:90"}, "label": "do(eGFR >= 90)"},
   "smoking": {"do": {"smoking": 0}, "label": "do(smoking = 0)"},
   "all": {"do": {"hypertension": 0, "bmi": "min:25", "diabetes": 0, "egfr": "max:90", "smoking": 0}, "label": "all five"},
+  "bp_target": {"mediators": {"sbp": "min:130", "dbp": "min:80"}, "if": {"hypertension": 1}, "label": "hypertension treated to target (BP <= 130/80 mmHg)", "source": "office BP target < 130/80 mmHg for most treated patients: 2023 ESH Guidelines (Mancia et al. 2023, J Hypertens 41:1874)"},
   "no_plaque": {"mediators": {"plaque": 0.0, "stenosis_pct": 0.0}, "label": "do(plaque = 0)"}
  },
  "horizons": ["acute", "long"],

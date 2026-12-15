@@ -15,9 +15,9 @@ The full 12-month plan (pipeline diagram, stage descriptions, research gaps from
 
 ## Next steps
 
-1. Source `pp_amplification` (brachial / carotid PP, by age; McEniery et al. 2005 tables or Herbert et al. reference values), check the ECA/ICA diameter ratio and the authors of the narrow autoregulation reanalysis.
-2. Decide what do(hypertension = 0) means: the S2 hypertensive BP prior is *treated* hypertension (NHANES), so removing hypertension lowers MAP by only about 5 mmHg. "Never hypertensive" vs "untreated" vs "treated to target" are different interventions; S5 should name the one it reports.
-3. Read the Hct-by-sex table in Piesanen et al. 2023; journal source for the SBP–DBP correlation.
+1. Done 2026-12-15: `pp_amplification` sourced to Segers et al. 2009 (Hypertension 54:414; amplification relative to carotid PP 13–20%, 8–25% over age and sex, falling with age): nominal 1.1 (was 1.2), S5 range 1.0–1.25; the brachial-only table is in the full text, not read. Results of S3/S4 written before this used 1.2 (only the compliance target changes). Narrow autoregulation 80–100 mmHg: Wang & Payne 2024 (J Cereb Blood Flow Metab 44:1191, 143 studies), with Brassard et al. 2021 (Physiol Rep 9:e14982) as the reanalysis; the 2021 paper cited before was an editorial. ECA/ICA ratio: Kpuduwei et al. 2022 (Folia Morphol 81:579), kept as derived (young cohort).
+2. Decided 2026-12-15: S5 reports two blood-pressure interventions under their own names. `bp` = do(hypertension = 0): the record becomes normotensive and SBP/DBP move to the same percentile of the normotensive distribution ("as if not hypertensive"; the hypertensive prior is treated hypertension, so MAP falls by about 5 mmHg). `bp_target`: hypertensive patients treated to the guideline target, SBP ≤ 130 and DBP ≤ 80 mmHg (2023 ESH Guidelines, Mancia et al. 2023, J Hypertens 41:1874); MAP recomputed and E moved by the SCM pressure slope (`uq.mediator_do`). "Untreated" hypertension is not modelled (no prior for it).
+3. Done 2026-12-15: Hct by sex checked in the Piesanen et al. 2023 full text (men 45 ± 2.7%, women 40 ± 2.4%, age 35). SBP–DBP correlation: no recent journal value with age strata found; Mousavi et al. 2024 kept, Ozawa & Iwamoto 1977 (r > 0.5 in most age groups) added as journal support.
 4. Sensitivity analysis without the two sparse patients (S1b).
 5. S4, to finish:
    - LES subset (running): 70% Re 300 / 600, 85% Re 150 still to come; check the statistical convergence of the LES averages (loss over the first vs second half of the averaging window).
@@ -30,7 +30,7 @@ The full 12-month plan (pipeline diagram, stage descriptions, research gaps from
 
 6. S5, to finish:
    - Pilot (running): 40 patients × 40 draws, two seeds, B4; check failure and calibration-flag rates and the gate, then the full run (694 × 200, about 9 h on 20 cores) and Sobol (n = 128) once the CFD jobs free the cores.
-   - Decide do(hypertension = 0) (item 2); E3 labels it as the SCM does now (treated → normotensive percentiles).
+   - do(hypertension = 0) decided (item 2): `bp` and `bp_target` both reported.
    - What the SCM lets an intervention change: plaque and stenosis depend only on age, sex and the cIMT residual, so no risk-factor intervention moves a lesion; the long horizon differs from the acute one only through cIMT (wall thickness). do(plaque = 0) is the only lesion intervention. The BMI and diabetes effects come entirely from the two assumed parameters (q_bmi_per_unit, viscosity_diabetes), so E5 decides whether they can be reported. The CUBS-fitted cIMT coefficient of hypertension is negative (−1.5%, likely treatment confounding), so do(hypertension = 0) raises cIMT slightly in the long horizon.
    - Wall shear stress is the 1D-profile value (tau = mu (gamma + 2) Q / (pi R^3)), not local CFD WSS at the plaque; it scales with the profile (CCA mean 2.3 Pa at gamma = 9, 0.9 Pa at gamma = 2) and is a Sobol factor. Check against measured CCA WSS in S6.
    - Below 30% NASCET no lumped loss is added (0.3 mmHg at 30%); 6% of SCM draws reach 30%, 1% reach 50%.
