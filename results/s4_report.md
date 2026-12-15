@@ -98,16 +98,18 @@ Runs with Re_D ≤ 3: CFD loss over the lubrication-theory loss 8μQ/π ∫(R⁻
 
 URANS (k-ω SST) on the wedge, Womersley inflow with the Boileau et al. (2015) carotid waveform, last complete cycle. Excess loss = CFD drop between the stations minus the analytic Womersley drop of the unobstructed tube. Errors are RMS over the cycle relative to the RMS excess loss.
 
-Tube check (no stenosis, mean Re 300, 2 cycles): RMS of CFD minus Womersley drop 5.76 Pa, against an RMS tube drop of 208.9 Pa; cycle-to-cycle change 22.75 Pa.
+Tube check (no stenosis, mean Re 300, 4 cycles): RMS of CFD minus Womersley drop 5.76 Pa, against an RMS tube drop of 208.9 Pa; cycle-to-cycle change 4.45 Pa.
 
 | NASCET | Ls/D | mean Re | RMS loss (Pa) | Ku | Ku, previous cycle | Ku (Kv, Kt, Ku free) | inertial share | error Ku = 0 | error fitted Ku | error Ku = 1.2 | cycle change (Pa) | accepted |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.41 | 1.90 | 300 | 153 | 0.66 | 1.39 | 0.66 | 5% | 12.9% | 11.9% | 12.6% | 23.7 | no |
-| 0.50 | 3.54 | 300 | 461 | 0.48 | 0.76 | 0.48 | 2% | 5.0% | 4.5% | 5.6% | 25.8 | no |
-| 0.64 | 2.40 | 300 | 2306 | 0.58 | 0.65 | 0.59 | 0% | 0.9% | 0.9% | 1.0% | 16.0 | yes |
-| 0.72 | 3.21 | 227 | 4147 | 1.64 | 1.65 | 1.64 | 1% | 1.2% | 1.0% | 1.0% | 16.3 | yes |
-| 0.75 | 2.08 | 180 | 4296 | 1.82 | 1.85 | 1.82 | 0% | 0.9% | 0.9% | 0.9% | 18.6 | yes |
-| 0.79 | 2.28 | 118 | 4023 | 2.81 | 2.87 | 2.82 | 0% | 1.1% | 1.0% | 1.0% | 16.6 | yes |
+| 0.41 | 1.90 | 300 | 153 | 0.66 | 0.65 | 0.66 | 5% | 12.9% | 11.9% | 12.6% | 2.0 | yes |
+| 0.50 | 3.54 | 300 | 462 | 0.48 | 0.48 | 0.48 | 2% | 5.0% | 4.5% | 5.6% | 0.0 | yes |
+| 0.57 | 1.23 | 300 | 1055 | -0.56 | -0.56 | -0.56 | 0% | 1.6% | 1.6% | 2.0% | 1.2 | yes |
+| 0.64 | 2.40 | 300 | 2306 | 0.58 | 0.58 | 0.59 | 0% | 0.9% | 0.9% | 1.0% | 0.0 | yes |
+| 0.69 | 1.30 | 300 | 4458 | 0.73 | 0.73 | 0.73 | 0% | 1.1% | 1.1% | 1.1% | 0.0 | yes |
+| 0.72 | 3.21 | 227 | 4147 | 1.64 | 1.64 | 1.64 | 1% | 1.2% | 1.0% | 1.0% | 0.0 | yes |
+| 0.75 | 2.08 | 180 | 4296 | 1.82 | 1.82 | 1.82 | 0% | 0.9% | 0.9% | 0.9% | 0.0 | yes |
+| 0.79 | 2.28 | 118 | 4023 | 2.81 | 2.81 | 2.82 | 0% | 1.1% | 1.0% | 1.0% | 0.6 | yes |
 
-Accepted: cycle change <= 5% of the RMS loss and fit error <= 20%. Pooled Ku = median of the 4 accepted runs: 1.73 (weighted by inertial share: 1.71); Young & Tsai (1973): 1.2.
+Accepted: cycle change <= 5% of the RMS loss and fit error <= 20%. Pooled Ku = median of the 8 accepted runs: 0.69 (weighted by inertial share: 0.75); Young & Tsai (1973): 1.2.
 
