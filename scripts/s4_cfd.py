@@ -3,6 +3,7 @@
 Usage:
   python scripts/s4_cfd.py gci   [--work ~/carotwin-work/s4] [--jobs 3]
   python scripts/s4_cfd.py sweep [--work ...] [--jobs 20] [--n-geom 30]
+  python scripts/s4_cfd.py topup [--work ...] [--jobs 3] [--dry-run]
 
 Work files (OpenFOAM cases) stay outside the repository; the per-case results are collected in
 results/s4_cases.json and summarised in results/s4_report.md.
@@ -12,6 +13,12 @@ scrambled Sobol sequence. For each geometry, flow levels chosen so the stenosis 
 clinically possible range: log-spaced between the flows at which the Young-Tsai estimate of the loss
 is 100 Pa and 16 kPa (about 120 mmHg, more than a carotid can lose at mean arterial pressure), with
 Re_D kept in [2, 1200].
+
+Top-up. The Young-Tsai estimate over-predicts the loss, so for severe geometries the top level stopped
+at real losses of 4-9 kPa. `topup` adds flow levels up to the flow at which the geometry's own fitted
+loss (Kv, Kt from its sweep runs) reaches DP_MAX, still capped at RE_MAX: two levels log-spaced above the
+current top one, when the target is more than 25% above it in Re_D. Top-up runs are appended to
+results/s4_cases.json with "topup": true (the pulsatile runs keep their flow from the original levels).
 """
 from __future__ import annotations
 
@@ -29,6 +36,7 @@ from scipy.stats import qmc
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "scripts"))
 
 from carotwin import cfd  # noqa: E402
 
@@ -144,14 +152,68 @@ def cmd_sweep(args) -> None:
     print(f"{len(res)} runs, {ok} converged, {time.time() - t:.0f} s")
 
 
+TOPUP_MIN_GAIN = 1.25
+TOPUP_LEVELS = 2
+
+
+def topup_plan(runs: list[dict]) -> list[cfd.StenosisCase]:
+    """New flow levels for geometries whose fitted loss stays below DP_MAX inside RE_MAX."""
+    from scipy.optimize import brentq
+    from s4_fit import basis, fit_geometries
+    new = []
+    done = {r["tag"] for r in runs}
+    for g in fit_geometries([r for r in runs if "dp_excess" in r]):
+        c = g["case"]
+        k = np.array([g["Kv"], g["Kt"]])
+        re_of_q = 4 * c["density"] / (math.pi * c["viscosity"] * c["diameter"])
+        re_top = max(g["q"]) * re_of_q
+        if max(g["dp"]) >= 0.8 * DP_MAX or re_top >= RE_MAX * 0.999:
+            continue
+        loss = lambda q: float((basis(c, np.array([q])) @ k)[0]) - DP_MAX   # noqa: E731
+        q_hi = RE_MAX / re_of_q
+        re_target = RE_MAX if loss(q_hi) < 0 else brentq(loss, max(g["q"]), q_hi) * re_of_q
+        if re_target < TOPUP_MIN_GAIN * re_top:
+            continue
+        base = cfd.StenosisCase(**c)
+        for re_d in np.geomspace(re_top, re_target, TOPUP_LEVELS + 1)[1:]:
+            cc = replace(base, re_d=float(round(re_d, 1)))
+            if cc.tag() not in done:
+                new.append(cc)
+    return new
+
+
+def cmd_topup(args) -> None:
+    path = ROOT / "results" / "s4_cases.json"
+    runs = json.loads(path.read_text())
+    plan = topup_plan(runs)
+    for c in plan:
+        print(f"{c.tag()}  Re_D {c.re_d}")
+    print(f"{len(plan)} top-up runs")
+    if args.dry_run or not plan:
+        return
+    work = Path(args.work).expanduser() / "sweep"
+    foam = cfd.DockerFoam(Path(args.work).expanduser()).start()
+    t = time.time()
+    with ThreadPoolExecutor(args.jobs) as ex:
+        res = list(ex.map(lambda c: run_one(foam, work, c), plan))
+    for r in res:
+        r["topup"] = True
+    tags = {r["tag"] for r in res}
+    runs = [r for r in json.loads(path.read_text()) if r["tag"] not in tags] + res
+    path.write_text(json.dumps(runs, indent=1, default=float))
+    ok = sum(1 for r in res if r.get("converged"))
+    print(f"{len(res)} top-up runs, {ok} converged, {time.time() - t:.0f} s")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=["gci", "sweep"])
+    ap.add_argument("command", choices=["gci", "sweep", "topup"])
     ap.add_argument("--work", default="~/carotwin-work/s4")
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--n-geom", type=int, default=32)
+    ap.add_argument("--dry-run", action="store_true", help="topup: list the planned runs only")
     args = ap.parse_args()
-    {"gci": cmd_gci, "sweep": cmd_sweep}[args.command](args)
+    {"gci": cmd_gci, "sweep": cmd_sweep, "topup": cmd_topup}[args.command](args)
     return 0
 
 

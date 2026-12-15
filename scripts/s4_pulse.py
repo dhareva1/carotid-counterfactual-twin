@@ -48,17 +48,19 @@ def waveform() -> Waveform:
     return Waveform(d[:, 0], d[:, 1])
 
 
-def sweep_geometries() -> dict:
+def sweep_geometries(original: bool = False) -> dict:
+    """Per-geometry steady fits; original=True leaves out the top-up levels (s4_cfd.py topup), which is
+    what fixed the pulsatile mean flow (so run names do not change when levels are added)."""
     runs = json.loads((ROOT / "results" / "s4_cases.json").read_text())
     out = {}
-    for g in fit_geometries([r for r in runs if "dp_excess" in r]):
+    for g in fit_geometries([r for r in runs if "dp_excess" in r and not (original and r.get("topup"))]):
         out[(round(g["nascet"], 4), round(g["length_ratio"], 4))] = g
     return out
 
 
 def specs(cycles: int = 2) -> list[PulseSpec]:
     wf = waveform()
-    geoms = sweep_geometries()
+    geoms = sweep_geometries(original=True)
     out = [PulseSpec(cfd.StenosisCase(nascet=0.0, length_ratio=2.0, re_d=300, refine=REFINE), wf, cycles=cycles)]
     for s, lr in GEOMETRIES:
         g = geoms[(s, lr)]
