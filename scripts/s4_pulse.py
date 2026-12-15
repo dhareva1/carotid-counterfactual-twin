@@ -176,6 +176,8 @@ def main() -> int:
         run(work, args.jobs)
     out = fit(work)
     text = report(out)
+    import subprocess                                   # refit so the stored surrogate carries Ku
+    subprocess.run([sys.executable, str(ROOT / "scripts" / "s4_fit.py")], check=True, capture_output=True)
     rep = ROOT / "results" / "s4_report.md"
     body = rep.read_text()
     if "## Pulsatile runs" in body:

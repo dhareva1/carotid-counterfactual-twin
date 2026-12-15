@@ -142,6 +142,9 @@ def main() -> int:
         return StenosisSurrogate([g["nascet"] for g in gs], [g["length_ratio"] for g in gs],
                                  [g["Kv"] for g in gs], [g["Kt"] for g in gs])
     sur = surrogate(geoms)
+    pulse = ROOT / "results" / "s4_pulse.json"          # Ku from the pulsatile runs (scripts/s4_pulse.py)
+    if pulse.exists() and "Ku_pooled" in json.loads(pulse.read_text()):
+        sur.ku = float(json.loads(pulse.read_text())["Ku_pooled"])
     dp_all, abs_rbf, abs_glob = [], [], []
     for i, g in enumerate(geoms):
         dp = np.array(g["dp"])
