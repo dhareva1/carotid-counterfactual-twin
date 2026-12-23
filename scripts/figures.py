@@ -156,7 +156,7 @@ def fig_s4_les() -> None:
     ax.set_ylim(-28, 12)
     ax.grid(axis="x", visible=False)
     ax.set_ylabel("excess loss vs LES (%)")
-    ax.set_title("Steady RANS vs LES (WALE), Ls/D 2; gate ±10% (grey)", loc="left")
+    ax.set_title("Steady RANS vs LES (WALE), Ls/D 2 (85%: 1.5); gate ±10% (grey)", loc="left")
     from matplotlib.patches import Patch
     ax.legend([Patch(color=BLUE), Patch(color=AQUA)], ["k-ω SST", "laminar"], frameon=False, loc="lower right",
               ncol=2)

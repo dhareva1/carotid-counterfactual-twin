@@ -34,5 +34,14 @@
   "dp_excess_first": 8917.901376574975,
   "dp_excess_last": 8906.10884238587,
   "rel_first_vs_last": -0.001322693901855732
+ },
+ "s0.850_L1.50_Re150_kOmegaSST_f1": {
+  "t_start_avg": 1.71974,
+  "t_split": 3.095541,
+  "t_end": 3.43949,
+  "dp_excess_whole": 11145.069860542639,
+  "dp_excess_first": 11145.069677382813,
+  "dp_excess_last": 11145.070593184515,
+  "rel_first_vs_last": 8.217101493136335e-08
  }
 }
