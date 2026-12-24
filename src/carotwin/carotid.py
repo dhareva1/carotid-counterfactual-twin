@@ -9,7 +9,7 @@ Steps
    at p_ref = DBP (as in Boileau et al. 2015); ICA and ECA from published diameter ratios; wall
    thickness = cIMT, same h/r and E in the three segments.
 2. Outlets: R_total = (MAP - p_out) / Q_branch, R1 = rho c / A at the outlet, R2 = R_total - R1;
-   compliance split by flow, total compliance calibrated so that the simulated CCA pulse pressure
+   compliance split by flow (ECA share weighted by eca_compliance_weight, default 1), total compliance calibrated so that the simulated CCA pulse pressure
    equals (SBP - DBP) / pp_amplification.
 3. Inflow: a CCA waveform shape (config "inflow_shape": Hoi et al. 2010 older-adult waveform by default,
    Boileau et al. 2015 as the alternative) scaled to q_cca.
@@ -271,6 +271,13 @@ class CarotidModel:
             return q_hi
         return brentq(f, 1e-12 * q_hi, q_hi, xtol=1e-14, rtol=1e-10)
 
+    def compliance_share(self, n: str) -> float:
+        """Share of the total compliance at outlet n: proportional to mean flow, the ECA weighted by the
+        config's eca_compliance_weight (default 1: equal RC time in both beds)."""
+        w = {"ica": 1.0, "eca": float(self.cfg.get("eca_compliance_weight", {}).get("value", 1.0))}
+        tot = sum(w[k] * self.q[k] for k in ("ica", "eca"))
+        return w[n] * self.q[n] / tot
+
     def build(self, c_total: float, engine: str = "jit"):
         gam = self.cfg["gamma_profile"]["value"]
         segs = [Segment("cca", gamma=gam, **self.geom["cca"])]
@@ -282,7 +289,7 @@ class CarotidModel:
             r1 = self._r1(n)
             if r1 >= rt:
                 raise ValueError(f"{n}: characteristic impedance exceeds total resistance")
-            wk = (r1, rt - r1, c_total * self.q[n] / self.q_mean)
+            wk = (r1, rt - r1, c_total * self.compliance_share(n))
             g = self.geom[n]
             if n == "ica" and self.stenosis is not None:
                 if engine != "jit":

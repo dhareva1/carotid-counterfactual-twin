@@ -15,7 +15,9 @@ A. Lesion-free waveforms. Cohort patients (MICE set 0, one abducted SCM noise sa
 B. Stenosis. Lesions of fixed NASCET (Ls/D 2, at 30% of the ICA) imposed on lesion-free cohort patients,
    stump index at its mean and +/- 1 SD (classic autoregulation) and the other autoregulation modes at the mean:
    PSV against the Society of Radiologists in Ultrasound consensus (Grant et al. 2003, Radiology 229:340:
-   < 125 cm/s below 50%, 125-230 cm/s at 50-69%, > 230 cm/s at >= 70%), and the ICA flow relative to the
+   < 125 cm/s below 50%, 125-230 cm/s at 50-69%, > 230 cm/s at >= 70%) and the IAC criteria for >= 50% NASCET
+   (Gornik et al. 2021, Vasc Med 26:515, against catheter angiography: PSV >= 180 cm/s alone, or PSV >= 125 cm/s
+   with ICA/CCA PSV ratio >= 2.0; no threshold recommended for >= 70%), and the ICA flow relative to the
    same patient without the lesion against Neff et al. 2005 (Rofo 177:992, phase-contrast MRI, n = 62 +
    20 controls: controls 247 +/- 32 mL/min; 70% 225 +/- 32; 80% 184 +/- 54; 90% 85 +/- 42; grading by
    cross-sectional duplex, which is a local (ECST-like) degree and reads higher than NASCET).
@@ -44,6 +46,7 @@ HOI = {  # Table 1, mean +/- SD; flows in mL/min
 HOI_HR = (65, 10)
 WSS_RANGE = (1.1, 1.3)
 SRU = [(0.0, 0.5, 0, 125), (0.5, 0.7, 125, 230), (0.7, 1.0, 230, np.inf)]     # NASCET band -> PSV band
+IAC_50 = {"psv_alone": 180.0, "psv": 125.0, "ratio": 2.0}   # Gornik et al. 2021, >= 50% NASCET
 NEFF_CONTROL = (247.0, 32.0)
 NEFF = {0.7: (225.3, 32.2), 0.8: (184.0, 53.8), 0.9: (84.6, 41.9)}
 SEVERITIES = (0.3, 0.4, 0.5, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.92)
@@ -121,10 +124,12 @@ def task_sweep(args) -> list[dict]:
                                      **model_kw())
             _, sim = m.calibrate()
             r = carotid.summary(sim, m.period)
-            rows.append({"i": i, "nascet": s, "psv": r["psv_cm_s"], "q_ratio": r["q_ica_mls"] / q0,
+            c = sim["cca_mid"]
+            cca_u = 100 * float(np.max(c["q"] / c["a"]))       # peak cross-sectional mean velocity (cm/s)
+            rows.append({"i": i, "nascet": s, "psv": r["psv_cm_s"], "cca_u": cca_u, "q_ratio": r["q_ica_mls"] / q0,
                          "q_ica": r["q_ica_mls"], "in_range": bool(r["stenosis_in_range"])})
         except (RuntimeError, ValueError):
-            rows.append({"i": i, "nascet": s, "psv": np.nan, "q_ratio": np.nan, "q_ica": np.nan, "in_range": False})
+            rows.append({"i": i, "nascet": s, "psv": np.nan, "cca_u": np.nan, "q_ratio": np.nan, "q_ica": np.nan, "in_range": False})
     return rows
 
 
@@ -236,10 +241,46 @@ def main(argv=None) -> int:
         qr = np.nanmedian([r["q_ratio"] for r in prim if r["nascet"] == s])
         neff_ok[f"{int(100 * s)}"] = {"model": float(qr), "ref": m / NEFF_CONTROL[0], "sd": sd / NEFF_CONTROL[0],
                                       "pass": bool(abs(qr - m / NEFF_CONTROL[0]) <= sd / NEFF_CONTROL[0])}
-    summary["B_gate"] = {"sru_agreement": agree, "neff": neff_ok}
+    iac = {}
+    prof = {"γ = 9": 11 / 9, "γ = 2": 2.0}          # centreline / mean velocity, (γ + 2) / γ
+    for s_ in SEVERITIES:
+        rs = [r for r in prim if r["nascet"] == s_ and np.isfinite(r["psv"])]
+        if not rs:
+            continue
+        e = {"psv180": float(np.mean([r["psv"] >= IAC_50["psv_alone"] for r in rs]))}
+        for nm, f in prof.items():
+            e[f"cca_psv {nm}"] = float(np.median([f * r["cca_u"] for r in rs]))
+            e[f"ratio {nm}"] = float(np.median([r["psv"] / (f * r["cca_u"]) for r in rs]))
+            e[f"psv125_ratio2 {nm}"] = float(np.mean([(r["psv"] >= IAC_50["psv"]) and
+                                                      (r["psv"] / (f * r["cca_u"]) >= IAC_50["ratio"]) for r in rs]))
+        iac[f"{int(round(100 * s_))}"] = e
+    def iac_agree(key):
+        ok = [(v[key] if int(k) >= 50 else 1 - v[key]) for k, v in iac.items()]
+        return float(np.mean(ok)) if ok else None
+    iac_acc = {k: iac_agree(k) for k in ("psv180", "psv125_ratio2 γ = 9", "psv125_ratio2 γ = 2")}
+    summary["B_gate"] = {"sru_agreement": agree, "neff": neff_ok, "iac_50": iac, "iac_50_accuracy": iac_acc}
+    L += ["## IAC 2021 criteria for ≥ 50% NASCET (Gornik et al. 2021)", "",
+          "Primary scenario. Share of runs classified ≥ 50% by PSV ≥ 180 cm/s alone, and by PSV ≥ 125 cm/s with an "
+          "ICA/CCA PSV ratio ≥ 2.0. The ICA PSV is the CFD peak jet velocity; the CCA PSV is the peak centreline velocity "
+          "at mid-CCA from the 1D flow, which depends on the assumed profile: (γ + 2)/γ times the cross-sectional mean, "
+          "1.22 at the blunt γ = 9 of the model and 2 for Poiseuille (γ = 2), so both are shown. Correct: positive at "
+          "≥ 50%, negative below. Gornik et al. recommend no threshold for ≥ 70% (too few cases).", "",
+          "| NASCET | CCA PSV γ = 9 / γ = 2 (cm/s) | ICA/CCA γ = 9 / γ = 2 | PSV ≥ 180 | PSV ≥ 125 & ratio ≥ 2.0, γ = 9 / γ = 2 |",
+          "|---|---|---|---|---|"]
+    L += [f"| {k}% | {v['cca_psv γ = 9']:.0f} / {v['cca_psv γ = 2']:.0f} | {v['ratio γ = 9']:.2f} / {v['ratio γ = 2']:.2f} | "
+          f"{100 * v['psv180']:.0f}% | {100 * v['psv125_ratio2 γ = 9']:.0f}% / {100 * v['psv125_ratio2 γ = 2']:.0f}% |"
+          for k, v in iac.items()]
+    L += ["", "Correct classification over the severity grid (each NASCET level weighted equally): PSV ≥ 180: "
+          f"{fmt(100 * iac_acc['psv180'], 0)}%; PSV ≥ 125 & ratio ≥ 2.0: {fmt(100 * iac_acc['psv125_ratio2 γ = 9'], 0)}% "
+          f"(γ = 9), {fmt(100 * iac_acc['psv125_ratio2 γ = 2'], 0)}% (γ = 2). Gornik et al., against angiography: "
+          "accuracy 85.2% and 87.4%. The model's CCA PSV at γ = 9 is low for a Doppler value, so the ratio is high there; "
+          "γ = 2 is the closer analogue of a spectral peak.", ""]
     L += ["## Summary (primary: classic autoregulation, SI at its mean)", "",
           f"- Waveforms: {n_pass} of {n_all} non-input Hoi indices within one population SD.",
           "- SRU PSV agreement by NASCET band: " + ", ".join(f"{k}%: {fmt(100 * v, 0) if v is not None else '–'}%" for k, v in agree.items()) + ".",
+          f"- IAC 2021 ≥ 50% criteria, correct classification: PSV ≥ 180: {fmt(100 * iac_acc['psv180'], 0)}%, "
+          f"PSV ≥ 125 & ICA/CCA ≥ 2.0: {fmt(100 * iac_acc['psv125_ratio2 γ = 9'], 0)}% (γ = 9) / "
+          f"{fmt(100 * iac_acc['psv125_ratio2 γ = 2'], 0)}% (γ = 2).",
           "- ICA flow ratio vs Neff et al. 2005: " + ", ".join(f"{k}%: {v['model']:.2f} vs {v['ref']:.2f} ± {v['sd']:.2f} ({'pass' if v['pass'] else 'fail'})" for k, v in neff_ok.items()) + ".",
           "", "Not validated here: local CFD WSS at the plaque (the 1D value is a profile estimate), carotid distension "
           "(age-specific reference values of Engelen et al. 2015, J Hypertens 33:1981, are distensibility percentiles in the "

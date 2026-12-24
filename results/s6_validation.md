@@ -1,6 +1,6 @@
 # S6: validation against published data
 
-Factual model at nominal assumptions (`configs/s5_uq.json`), MICE set 0, one abducted SCM noise sample per patient. 200 random cohort patients, 193 without an SCM lesion ≥ 30% NASCET, 193 ran (0 failed). Run time 571 s.
+Factual model at nominal assumptions (`configs/s5_uq.json`), MICE set 0, one abducted SCM noise sample per patient. 200 random cohort patients, 193 without an SCM lesion ≥ 30% NASCET, 193 ran (0 failed). Run time 184 s.
 
 ## A. Lesion-free flow waveforms vs Hoi et al. 2010 (n = 94, age 68 ± 8, phase-contrast MRI)
 
@@ -112,10 +112,31 @@ Lesions imposed on 30 lesion-free cohort patients (Ls/D 2). PSV: CFD peak jet ve
 | 90% | 398 [370–434] | 230–∞ | 100% | 0.15 [0.10–0.19] | 0.34 ± 0.17 | 100% |
 | 92% | 404 [377–439] | 230–∞ | 100% | 0.09 [0.06–0.12] | – | 100% |
 
+## IAC 2021 criteria for ≥ 50% NASCET (Gornik et al. 2021)
+
+Primary scenario. Share of runs classified ≥ 50% by PSV ≥ 180 cm/s alone, and by PSV ≥ 125 cm/s with an ICA/CCA PSV ratio ≥ 2.0. The ICA PSV is the CFD peak jet velocity; the CCA PSV is the peak centreline velocity at mid-CCA from the 1D flow, which depends on the assumed profile: (γ + 2)/γ times the cross-sectional mean, 1.22 at the blunt γ = 9 of the model and 2 for Poiseuille (γ = 2), so both are shown. Correct: positive at ≥ 50%, negative below. Gornik et al. recommend no threshold for ≥ 70% (too few cases).
+
+| NASCET | CCA PSV γ = 9 / γ = 2 (cm/s) | ICA/CCA γ = 9 / γ = 2 | PSV ≥ 180 | PSV ≥ 125 & ratio ≥ 2.0, γ = 9 / γ = 2 |
+|---|---|---|---|---|
+| 30% | 37 / 60 | 2.15 / 1.31 | 0% | 7% / 0% |
+| 40% | 36 / 59 | 2.84 / 1.73 | 3% | 30% / 0% |
+| 50% | 36 / 58 | 3.88 / 2.37 | 27% | 73% / 73% |
+| 60% | 34 / 56 | 5.61 / 3.43 | 70% | 93% / 93% |
+| 65% | 33 / 54 | 6.81 / 4.16 | 90% | 100% / 100% |
+| 70% | 31 / 51 | 8.47 / 5.18 | 93% | 100% / 100% |
+| 75% | 28 / 46 | 10.73 / 6.56 | 100% | 100% / 100% |
+| 80% | 24 / 40 | 14.14 / 8.64 | 100% | 100% / 100% |
+| 85% | 20 / 32 | 18.92 / 11.56 | 100% | 100% / 100% |
+| 90% | 15 / 25 | 25.27 / 15.44 | 100% | 100% / 100% |
+| 92% | 14 / 23 | 27.99 / 17.11 | 100% | 100% / 100% |
+
+Correct classification over the severity grid (each NASCET level weighted equally): PSV ≥ 180: 89%; PSV ≥ 125 & ratio ≥ 2.0: 94% (γ = 9), 97% (γ = 2). Gornik et al., against angiography: accuracy 85.2% and 87.4%. The model's CCA PSV at γ = 9 is low for a Doppler value, so the ratio is high there; γ = 2 is the closer analogue of a spectral peak.
+
 ## Summary (primary: classic autoregulation, SI at its mean)
 
 - Waveforms: 7 of 10 non-input Hoi indices within one population SD.
 - SRU PSV agreement by NASCET band: 0-50%: 82%, 50-70%: 62%, 70-100%: 97%.
+- IAC 2021 ≥ 50% criteria, correct classification: PSV ≥ 180: 89%, PSV ≥ 125 & ICA/CCA ≥ 2.0: 94% (γ = 9) / 97% (γ = 2).
 - ICA flow ratio vs Neff et al. 2005: 70%: 0.81 vs 0.91 ± 0.13 (pass), 80%: 0.53 vs 0.74 ± 0.22 (pass), 90%: 0.15 vs 0.34 ± 0.17 (fail).
 
 Not validated here: local CFD WSS at the plaque (the 1D value is a profile estimate), carotid distension (age-specific reference values of Engelen et al. 2015, J Hypertens 33:1981, are distensibility percentiles in the full text, not read), and the stump pressure (used to calibrate the collateral, so not independent).
