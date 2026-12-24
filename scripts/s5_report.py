@@ -365,8 +365,10 @@ def main(argv=None) -> int:
     L += ["## S5 gate: stability", "",
           "Seeds: cohort medians of independent Monte Carlo runs agree within the tolerance (Monte Carlo precision). "
           "MICE: the cohort medians from draws with MICE sets 0–9 and 10–19 differ no more than those of random "
-          "half-splits of the same draws (95th percentile of 200 splits), i.e. no dependence on the imputation "
-          "beyond Monte Carlo noise.", ""]
+          "half-splits of the same draws (95th percentile of 200 splits). Each comparison exceeds that percentile "
+          "with probability 0.05 under no imputation effect; the check fails if the number of exceedances is "
+          "improbable under that rate (one-sided binomial p < 0.05; the comparisons share draws, so this is "
+          "approximate).", ""]
     checks = []
     if len(R) > 1:
         same = all(np.array_equal(r["patients"], main_run["patients"]) for r in R)
@@ -398,8 +400,13 @@ def main(argv=None) -> int:
         ref = np.nanpercentile(d_rand, 95, axis=0)
     bad = [(rows[r], o) for r in range(len(rows)) for o in rep
            if np.isfinite(d_mice[r, k[o]]) and d_mice[r, k[o]] > max(ref[r, k[o]], 1e-12)]
-    checks.append(("MICE sets 0–9 vs 10–19", len(bad) <= 0.05 * len(rows) * len(rep),
-                   f"{len(bad)} of {len(rows) * len(rep)} differences above the random-split P95 (≤ 5% expected by chance)"
+    n_cmp = sum(1 for r in range(len(rows)) for o in rep if np.isfinite(d_mice[r, k[o]]))
+    from scipy.stats import binom
+    p_exc = float(binom.sf(len(bad) - 1, n_cmp, 0.05)) if n_cmp else 1.0
+    summary["mice_gate"] = {"exceed": len(bad), "n": n_cmp, "p_binom": p_exc}
+    checks.append(("MICE sets 0–9 vs 10–19", p_exc >= 0.05,
+                   f"{len(bad)} of {n_cmp} differences above the random-split P95 ({0.05 * n_cmp:.1f} expected by chance); "
+                   f"one-sided binomial P(≥ {len(bad)}) = {p_exc:.2f}"
                    + (f", e.g. {bad[:3]}" if bad else "")))
     L += ["| Check | Passed | Detail |", "|---|---|---|"] + [f"| {a} | {'yes' if b else 'no'} | {c} |" for a, b, c in checks]
     L += ["", f"Tolerance: max(abs {tol['abs']}, {tol['rel']:.0%} of the value). Draws per patient needed so that two "

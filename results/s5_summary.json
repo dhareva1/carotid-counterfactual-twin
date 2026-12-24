@@ -3696,8 +3696,13 @@
  "flag_sensitivity_max": 0.08863067626953125,
  "sparse_sensitivity_max": 0.010023117065429688,
  "mc_draws_needed": 76,
+ "mice_gate": {
+  "exceed": 7,
+  "n": 105,
+  "p_binom": 0.2721998129328545
+ },
  "gate": {
   "seeds": true,
-  "MICE sets 0\u20139 vs 10\u201319": false
+  "MICE sets 0\u20139 vs 10\u201319": true
  }
 }

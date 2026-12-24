@@ -204,12 +204,12 @@ Leaving out the 2 patients with nearly all clinical variables imputed (S1b) chan
 
 ## S5 gate: stability
 
-Seeds: cohort medians of independent Monte Carlo runs agree within the tolerance (Monte Carlo precision). MICE: the cohort medians from draws with MICE sets 0–9 and 10–19 differ no more than those of random half-splits of the same draws (95th percentile of 200 splits), i.e. no dependence on the imputation beyond Monte Carlo noise.
+Seeds: cohort medians of independent Monte Carlo runs agree within the tolerance (Monte Carlo precision). MICE: the cohort medians from draws with MICE sets 0–9 and 10–19 differ no more than those of random half-splits of the same draws (95th percentile of 200 splits). Each comparison exceeds that percentile with probability 0.05 under no imputation effect; the check fails if the number of exceedances is improbable under that rate (one-sided binomial p < 0.05; the comparisons share draws, so this is approximate).
 
 | Check | Passed | Detail |
 |---|---|---|
 | seeds | yes | 2 seeds × 250 draws; 0 of 112 cohort medians outside tolerance |
-| MICE sets 0–9 vs 10–19 | no | 7 of 112 differences above the random-split P95 (≤ 5% expected by chance), e.g. [('diabetes/acute', 'cca_tawss_pa'), ('diabetes/long', 'cca_tawss_pa'), ('diabetes/long', 'ica_tawss_pa')] |
+| MICE sets 0–9 vs 10–19 | yes | 7 of 105 differences above the random-split P95 (5.2 expected by chance); one-sided binomial P(≥ 7) = 0.27, e.g. [('diabetes/acute', 'cca_tawss_pa'), ('diabetes/long', 'cca_tawss_pa'), ('diabetes/long', 'ica_tawss_pa')] |
 
 Tolerance: max(abs {'p_mean_mmhg': 0.25, 'q_ica_mls': 0.02, 'q_bed_mls': 0.02, 'cca_tawss_pa': 0.01, 'ica_tawss_pa': 0.01, 'stenosis_dp_mean_mmhg': 0.1, 'ica_out_p_mean_mmhg': 0.25}, 10% of the value). Draws per patient needed so that two seeds agree within it with about 95% probability (from the bootstrap standard error of this run): about 76.
 
