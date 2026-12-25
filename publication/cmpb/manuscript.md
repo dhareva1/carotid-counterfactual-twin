@@ -23,11 +23,11 @@ Corresponding author: David Hareva ([email])
 
 **Background and objective:** Patient-specific carotid haemodynamics usually requires three-dimensional imaging and hours of computation per case, and models that use routine risk factors predict risk scores rather than flow. Questions such as "what would this patient's carotid flow be without hypertension?" are counterfactual and need a causal model, but carotid digital twins have not combined causal reasoning, verified flow physics and uncertainty. This study builds and assesses such a twin from routine clinical data.
 
-**Methods:** A structural causal model links age, sex, body mass index, smoking, hypertension, diabetes, kidney function and lipids to wall thickness, blood viscosity, blood pressure, wall stiffness, carotid flow, lumen diameter and plaque. Individual counterfactuals follow abduction, action and prediction, keeping each patient's latent factors. The physiological state drives a pulsatile one-dimensional model of the common, internal and external carotid arteries with cerebral autoregulation, a collateral pathway and a stenosis element whose loss coefficients are interpolated from axisymmetric turbulence-model simulations checked against large-eddy simulations. Missing data were multiply imputed. Each counterfactual effect was propagated through 250 Monte Carlo draws per patient over imputations, latent factors and eleven model assumptions, and variance-based sensitivity indices were computed. The pipeline was applied to 694 patients of a public cohort, compared with four baselines that each remove one component, and validated against published flow waveforms, ultrasound velocity criteria and flow measurements.
+**Methods:** A structural causal model links age, sex, body mass index, smoking, hypertension, diabetes, kidney function and lipids to wall thickness, blood viscosity, blood pressure, wall stiffness, carotid flow, lumen diameter and plaque. Individual counterfactuals follow abduction, action and prediction, keeping each patient's latent factors. The physiological state drives a pulsatile one-dimensional model of the common, internal and external carotid arteries with cerebral autoregulation, a collateral pathway and a stenosis element whose loss coefficients are interpolated from axisymmetric turbulence-model simulations checked against large-eddy simulations. Missing data were multiply imputed. Each counterfactual effect was propagated through 250 Monte Carlo draws per patient over imputations, latent factors and eleven model assumptions, and variance-based sensitivity indices were computed. The pipeline was applied to 694 patients of a public cohort, compared with four baselines that each remove one component, and validated at the component and population level against published flow waveforms, ultrasound velocity criteria and flow measurements.
 
 **Results:** The one-dimensional solver matched a published benchmark to 0.02% in pressure. The stenosis surrogate predicted all held-out simulations within 1 mmHg plus 5% of the pressure loss, and the turbulence model was within 1.3% to 5.4% of large-eddy simulation. Removing hypertension lowered mean arterial pressure by a median of 5.9 mmHg, whereas the change in internal carotid flow depended almost entirely on the assumed autoregulation. Effects of body mass index and diabetes were driven by assumed effect sizes without published estimates. Skipping abduction changed the effects of blood pressure and smoking, and a single nominal run ranked patients poorly for the combined intervention. The internal carotid waveform indices lay within one population standard deviation of published values, and the velocity criteria for at least 50% stenosis classified 89% to 97% of simulated lesions correctly.
 
-**Conclusions:** A causal, physics-based carotid twin can be built from routine data. Its main value is to show, for each patient and effect, how large the effect is, how uncertain it is and which unmeasured assumption it depends on.
+**Conclusions:** A causal, physics-based carotid twin can be built from routine data and validated at the component and population level against established physiological benchmarks. As a proof of concept, its main value is to show, for each patient and effect, how large the effect is, how uncertain it is and which unmeasured assumption it depends on.
 
 **Keywords:** digital twin; carotid artery; counterfactual; structural causal model; one-dimensional blood flow; uncertainty quantification
 
@@ -84,18 +84,20 @@ The SCM has nine exogenous inputs (age, sex, BMI, smoking, pack-years, hypertens
 - CCA mean flow is 6.48 ± 1.23 mL/s, with an ICA fraction of 0.63 [@hoi2010], times $\exp[\theta_\mathrm{BMI}(\mathrm{BMI} - 27)]$. The CCA diameter depends on age and sex [@yin2024].
 - Plaque and stenosis follow a probit liability $L = a_0 + a_\mathrm{age}\,\mathrm{age} + a_\mathrm{male} + b\,U_\mathrm{IMT} + \sqrt{1-b^2}\,U_p$. Plaque is present when $L > 0$, and its NASCET degree is $\min(0.95, \kappa L)$. The coefficient $b$ links plaque to the patient's own cIMT residual [@tschiderer2023]. The intercept, age and sex terms and $\kappa$ were calibrated to pooled plaque prevalence by age [@johri2026] and to the prevalence of stenosis of at least 50% by age and sex [@deweerd2010].
 
-: Structural causal model: mediators, parents and sources. "Assumed" parameters have no published effect size; they were fixed at zero in the nominal model and varied in S5. {#tbl:scm}
+: Structural causal model: mediators, parents, parameter status and sources. Status: *estimated*, fitted to CUBS; *sourced*, taken from published data; *calibrated*, fitted to published prevalence; **ASSUMED** (shaded), no published effect size, fixed at zero in the nominal model and varied over a plausible range in S5 (Table 3). {#tbl:scm}
 
-| Mediator | Parents | Parameter status and source |
-|---|---|---|
-| cIMT | age, sex, HT, DM, smoking, ApoB/ApoA1, eGFR | estimated on CUBS [@meiburger2021] |
-| Haematocrit | sex, smoking | sourced [@piesanen2023; @eisenga2018] |
-| Viscosity | haematocrit, DM | sourced [@kesmarky2008; @pries1992]; DM effect assumed |
-| SBP, DBP, MAP | HT | sourced [@wright2011] |
-| Young's modulus | age, MAP | sourced [@uejima2020; @niu2013] |
-| CCA flow | BMI | sourced [@hoi2010]; BMI effect assumed |
-| CCA diameter | age, sex | sourced [@yin2024] |
-| Plaque, stenosis | age, sex, cIMT residual | calibrated [@johri2026; @deweerd2010]; hold-out [@song2020] |
+| Mediator | Parents (link) | Status | Source |
+|---|---|---|---|
+| cIMT | age, sex, HT, DM, smoking, ApoB/ApoA1, eGFR | estimated | CUBS [@meiburger2021] |
+| Haematocrit | sex, smoking | sourced | [@piesanen2023; @eisenga2018] |
+| Viscosity | haematocrit | sourced | [@kesmarky2008; @pries1992] |
+| Viscosity | diabetes | **ASSUMED** | none found |
+| SBP, DBP, MAP | HT | sourced | [@wright2011] |
+| Young's modulus | age, MAP | sourced | [@uejima2020; @niu2013] |
+| CCA flow | baseline and ICA fraction | sourced | [@hoi2010] |
+| CCA flow | BMI | **ASSUMED** | none found |
+| CCA diameter | age, sex | sourced | [@yin2024] |
+| Plaque, stenosis | age, sex, cIMT residual | calibrated | [@johri2026; @deweerd2010]; hold-out [@song2020] |
 
 **Counterfactuals.** cIMT is the only observed mediator, so abduction fixes $U_\mathrm{IMT}$ exactly by inverting its equation. The other noise terms have no observed descendant and keep their prior. Each intervention replaces exogenous inputs (action) and recomputes the mediators with the same $U$ (prediction). Two horizons were defined. The acute horizon keeps cIMT, plaque and stenosis at their factual values. The long horizon lets cIMT follow the intervened inputs, and the wall thickness of the 1D model follows cIMT. Because plaque depends on age, sex and the cIMT residual only, no risk-factor intervention moves a lesion. do(plaque = 0) is the only lesion intervention.
 
@@ -125,22 +127,22 @@ The surrogate gate required an absolute error of at most 133 Pa (1 mmHg) plus 5%
 
 One draw for one patient fixes an imputation set, a sample of the latent noise $U$ (with $U_\mathrm{IMT}$ abducted) and one value of each of the eleven model assumptions in Table 3. The factual state and every intervention at both horizons are then simulated with these values held fixed (common random numbers), so that the effect, counterfactual minus factual, is paired within the draw. A lesion enters the 1D model when the SCM gives a NASCET degree of at least 30%. Below that degree the coupled model gives a mean loss of 0.3 mmHg or less. Each of the 694 patients received 250 draws, with the assumptions sampled by Latin hypercube [@mckay1979]. The outputs were MAP, ICA flow, the flow reaching the ICA territory (ICA plus collateral), the time-averaged wall shear stress (TAWSS) in the CCA and ICA from the 1D profile, the mean translesional pressure drop and the distal ICA pressure.
 
-: Model assumptions varied in S5. {#tbl:theta}
+: Model assumptions varied in S5. Status as in Table 2; *derived*, obtained from the CFD of this study or from a published association. **ASSUMED** factors (shaded) have no published value. {#tbl:theta}
 
-| Factor | Distribution (nominal) | Status and source |
-|---|---|---|
-| Autoregulation | classic / narrow / none, equal weight (classic) | sourced, contested [@paulson2024; @wangpayne2024] |
-| Pulse pressure amplification | U(1.0, 1.25) (1.1) | sourced [@segers2009] |
-| Velocity profile $\gamma$ | 2 or 9 (9) | sourced [@boileau2015] |
-| Stump index | N(0.55, 0.226) on [0, 0.95] | sourced [@mccarthy1996] |
-| Lesion length $L_s/D$ | U(1, 4) (2) | assumed; CFD training range |
-| Surrogate error | lognormal, σ = 0.052 (1) | derived; held-out P90 error |
-| Inertance $K_u$ | U(0, 2) (0.69) | derived; pulsatile CFD |
-| cIMT–plaque link $b$ | U(0.2, 0.5) (0.2) | derived [@tschiderer2023] |
-| Diabetes viscosity log-ratio | U(0, 0.1) (0) | assumed |
-| CCA flow per BMI unit (log) | U(−0.015, 0) (0) | assumed |
-| Stiffness per decade | U(0.15, 0.25) (0.20) | sourced [@uejima2020; @niu2013; @pewowaruk2022] |
-| Imputation set | 1 of 20, uniform | S1 |
+| Factor | Distribution (nominal) | Status | Source |
+|---|---|---|---|
+| Autoregulation | classic / narrow / none, equal weight (classic) | sourced, contested | [@paulson2024; @wangpayne2024] |
+| Pulse pressure amplification | U(1.0, 1.25) (1.1) | sourced | [@segers2009] |
+| Velocity profile $\gamma$ | 2 or 9 (9) | sourced | [@boileau2015] |
+| Stump index | N(0.55, 0.226) on [0, 0.95] | sourced | [@mccarthy1996] |
+| Stiffness per decade | U(0.15, 0.25) (0.20) | sourced | [@uejima2020; @niu2013; @pewowaruk2022] |
+| Surrogate error | lognormal, σ = 0.052 (1) | derived | held-out P90 error (S4) |
+| Inertance $K_u$ | U(0, 2) (0.69) | derived | pulsatile CFD (S4) |
+| cIMT–plaque link $b$ | U(0.2, 0.5) (0.2) | derived | [@tschiderer2023] |
+| Lesion length $L_s/D$ | U(1, 4) (2) | **ASSUMED** | CFD training range |
+| Diabetes viscosity log-ratio | U(0, 0.1) (0) | **ASSUMED** | none found |
+| CCA flow per BMI unit (log) | U(−0.015, 0) (0) | **ASSUMED** | none found |
+| Imputation set | 1 of 20, uniform | data | S1 |
 
 For each patient and output, the effect was summarised by its median and 90% interval over the draws (E4). The cohort result (E3) is the median and interquartile range of the per-patient medians over the patients on whom the intervention acts, that is, whose effect is non-zero in at least one draw. Stability was required between two independent seeds, with each cohort median within max(absolute tolerance, 10% of its value), and between the draws from imputation sets 1–10 and 11–20. Their differences were compared with those of 200 random half-splits of the same draws. The number of differences above the 95th percentile of the random splits was tested against a rate of 5% (one-sided binomial test; approximate, because the comparisons share draws).
 
@@ -289,7 +291,7 @@ The study shows that a counterfactual carotid twin can be assembled from routine
 
 First, the size of a counterfactual flow effect is often decided by a structural assumption, not by the data. Removing hypertension lowers MAP by about 6 mmHg, a robust result. Whether ICA flow falls depends on the autoregulation plateau, which is debated in the physiological literature [@paulson2024; @wangpayne2024; @brassard2021]. The Sobol index of the autoregulation mode for that effect is close to 1. A twin that fixes one autoregulation curve would report an answer with false confidence.
 
-Second, some effects exist only because they were assumed. No pooled effect size was found for the effect of BMI on carotid flow or of diabetes on blood viscosity. Varying them over plausible ranges gives non-zero effects, but their Sobol indices show that these effects are assumptions and should not be reported as findings until the parameters are measured. A deterministic twin (B4) hides both points: it returns zero for these effects and ranks patients for the combined intervention almost at random relative to the full analysis.
+Second, some effects exist only because they were assumed. No pooled effect size was found for the effect of BMI on carotid flow or of diabetes on blood viscosity. Varying them over plausible ranges gives non-zero effects, but their Sobol indices show that these effects are assumptions and should not be reported as findings until the parameters are measured. The parameters behind them are marked as assumed in Tables 2 and 3. The analysis is meant to make this epistemic uncertainty visible, not to hide it behind a nominal value. A deterministic twin (B4) hides both points: it returns zero for these effects and ranks patients for the combined intervention almost at random relative to the full analysis.
 
 Third, abduction matters. Treating an intervention as a substitution of population values (B3) changed the effects of blood pressure and smoking significantly. The latent factors inferred from the patient's own cIMT are part of the counterfactual, as the SCM framework requires [@pearl2009]. Conversely, the CFD surrogate changed little at the cohort level (B2), because SCM-implied lesions in this cohort are mostly mild. Its value lies in severe lesions, where the Young–Tsai coefficients overpredict the loss by more than 100%, in line with earlier reports [@lyras2021].
 
@@ -299,11 +301,11 @@ Patient-specific carotid CFD [@kamada2022] and imaging-based digital twins [@sai
 
 ## 4.3. Limitations
 
-- **Lesions.** In CUBS only cIMT is observed. Plaque and stenosis are latent variables implied by the SCM, so the lesion results describe the model, not measured lesions. Plaque depends on age, sex and the cIMT residual only, so the risk-factor interventions cannot slow plaque growth. This is the most important gap for clinical relevance and needs longitudinal data with plaque imaging.
+- **Lesions.** In CUBS only cIMT is observed. Plaque and stenosis are latent variables implied by the SCM, so the lesion results describe the model, not measured lesions. Plaque depends on age, sex and the cIMT residual only, so the risk-factor interventions cannot slow plaque growth (Section 4.5).
 - **Lesion geometry.** The stenosis is axisymmetric with a cosine profile. Eccentric and patient-specific lesions are not represented, and wall shear stress is a 1D profile estimate, not the local value at the plaque.
 - **Haemodynamic simplifications.** The ECA waveform is reproduced only through a fitted compliance share. The collateral pathway is a single effective resistance without time-dependent recruitment, and autoregulation is static.
-- **Validation data.** Validation used published population data, not paired measurements in the same patients. No external data exist for the size of a risk-factor effect on carotid haemodynamics, so the counterfactual itself is validated only indirectly, through its components. Carotid distension was not compared with age-specific reference values [@engelen2015].
-- **Cohort.** The cohort is from a single country, and three priors are assumed.
+- **Validation data.** The twin was validated at the component and population level against published physiological data, not against paired in vivo measurements in the same patients. An individual counterfactual cannot be observed directly; validating it would require longitudinal measurements of carotid haemodynamics in the same patients before and after a change in a risk factor, and no such data set is publicly available. No external data exist for the size of a risk-factor effect on carotid haemodynamics either, so the counterfactual itself is validated only indirectly, through its components. The study is therefore a proof of concept of the causal framework, and patient-specific validation of its counterfactuals is the next step. Carotid distension was not compared with age-specific reference values [@engelen2015].
+- **Cohort and priors.** The cohort is from a single country, and three model inputs have no published value: the effects of BMI on carotid flow and of diabetes on viscosity, and the lesion length (Tables 2 and 3).
 
 The context of use is therefore research and hypothesis generation.
 
@@ -311,9 +313,13 @@ The context of use is therefore research and hypothesis generation.
 
 The results suggest priorities for measurement rather than for model refinement. The individual autoregulation range, the collateral capacity, the velocity profile, and the effects of BMI on carotid flow and of diabetes on viscosity each carry more uncertainty than the CFD surrogate, the inertance or the pulse-pressure amplification. Measuring them in a cohort with Doppler or phase-contrast MRI would turn the assumption-driven effects into estimates. The same pipeline can then be rerun without structural changes, because every assumption is a named, sourced and versioned parameter.
 
+## 4.5. Towards long-horizon counterfactuals
+
+The current SCM decouples the short-term haemodynamic response to a risk-factor change from long-term plaque progression. The long horizon lets wall thickness follow the intervened risk factors, but plaque and stenosis depend only on age, sex and the patient's cIMT residual, so no risk-factor intervention moves a lesion. The twin can therefore answer how a patient's pressure, flow and wall shear stress would differ under a changed risk profile, but not whether that change would prevent or slow a stenosis, which is the long-term question of greatest clinical interest. A natural extension is a longitudinal plaque growth sub-model driven by cumulative risk-factor exposure, for example pack-years and years of uncontrolled blood pressure, and possibly by the simulated wall shear stress, calibrated on cohorts with serial plaque imaging. Because the SCM is modular, such a sub-model would replace the plaque equation without changes to the haemodynamic stages, and the S5 analysis would then report how uncertain its long-horizon effects are and which of its parameters they depend on.
+
 # 5. Conclusions
 
-A counterfactual digital twin of the carotid artery was built from routine clinical data by coupling a structural causal model to a verified 1D haemodynamic model with a CFD-trained stenosis element, and by propagating imputation, latent-factor and assumption uncertainty to every effect. Applied to 694 patients, it gives individual effects in physical units with intervals, and its sensitivity analysis shows which effects are robust (the pressure effect of removing hypertension) and which depend on unmeasured assumptions (the flow effects that depend on autoregulation, BMI and diabetes). Reporting this distinction is, in our view, the main contribution a counterfactual twin can make before its causal links are measured.
+A counterfactual digital twin of the carotid artery was built from routine clinical data by coupling a structural causal model to a verified 1D haemodynamic model with a CFD-trained stenosis element, and by propagating imputation, latent-factor and assumption uncertainty to every effect. Applied to 694 patients and validated at the component and population level against established physiological benchmarks, it gives individual effects in physical units with intervals, and its sensitivity analysis shows which effects are robust (the pressure effect of removing hypertension) and which depend on unmeasured assumptions (the flow effects that depend on autoregulation, BMI and diabetes). Reporting this distinction is, in our view, the main contribution a counterfactual twin can make before its causal links are measured. The present work is a proof of concept for the causal framework; patient-specific validation of the counterfactuals and long-horizon effects on plaque require longitudinal data that are not yet publicly available.
 
 # CRediT authorship contribution statement
 

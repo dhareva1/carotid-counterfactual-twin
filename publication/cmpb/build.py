@@ -78,7 +78,11 @@ for t in d.tables:
         b.append(e)
     tblPr.append(b)
     for row in t.rows:
+        assumed = any(c.text.strip() == "ASSUMED" for c in row.cells)  # shade assumed-parameter rows
         for c in row.cells:
+            if assumed:
+                sh = OxmlElement("w:shd"); sh.set(qn("w:val"), "clear"); sh.set(qn("w:color"), "auto"); sh.set(qn("w:fill"), "E6E6E6")
+                c._tc.get_or_add_tcPr().append(sh)
             for p in c.paragraphs:
                 p.paragraph_format.line_spacing_rule = WD_LINE_SPACING.SINGLE
                 p.paragraph_format.space_after = Pt(2)
