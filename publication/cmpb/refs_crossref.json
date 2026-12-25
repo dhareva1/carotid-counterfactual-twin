@@ -1,0 +1,2770 @@
+{
+ "meiburger2021": {
+  "authors": [
+   "Meiburger, K.M.",
+   "Zahnd, G.",
+   "Faita, F.",
+   "Loizou, C.P.",
+   "Carvalho, C.",
+   "Steinman, D.A.",
+   "Gibello, L.",
+   "Bruno, R.M.",
+   "Marzola, F.",
+   "Clarenbach, R.",
+   "Francesconi, M.",
+   "Nicolaides, A.N.",
+   "Campilho, A.",
+   "Ghotbi, R.",
+   "Kyriacou, E.",
+   "Navab, N.",
+   "Griffin, M.",
+   "Panayiotou, A.G.",
+   "Gherardini, R.",
+   "Varetto, G.",
+   "Bianchini, E.",
+   "Pattichis, C.S.",
+   "Ghiadoni, L.",
+   "Rouco, J.",
+   "Molinari, F."
+  ],
+  "title": "Carotid Ultrasound Boundary Study (CUBS): An Open Multicenter Analysis of Computerized Intima–Media Thickness Measurement Systems and Their Clinical Impact",
+  "journal": "Ultrasound in Medicine &amp; Biology",
+  "volume": "47",
+  "issue": "8",
+  "pages": "2442-2455",
+  "year": 2021,
+  "doi": "10.1016/j.ultrasmedbio.2021.03.022",
+  "type": "journal-article",
+  "publisher": "Elsevier BV"
+ },
+ "coorey2022": {
+  "authors": [
+   "Coorey, G.",
+   "Figtree, G.A.",
+   "Fletcher, D.F.",
+   "Snelson, V.J.",
+   "Vernon, S.T.",
+   "Winlaw, D.",
+   "Grieve, S.M.",
+   "McEwan, A.",
+   "Yang, J.Y.H.",
+   "Qian, P.",
+   "O’Brien, K.",
+   "Orchard, J.",
+   "Kim, J.",
+   "Patel, S.",
+   "Redfern, J."
+  ],
+  "title": "The health digital twin to tackle cardiovascular disease—a review of an emerging interdisciplinary field",
+  "journal": "npj Digital Medicine",
+  "volume": "5",
+  "issue": "1",
+  "pages": "126",
+  "year": 2022,
+  "doi": "10.1038/s41746-022-00640-7",
+  "type": "journal-article",
+  "publisher": "Springer Science and Business Media LLC"
+ },
+ "sel2024": {
+  "authors": [
+   "Sel, K.",
+   "Osman, D.",
+   "Zare, F.",
+   "Masoumi Shahrbabak, S.",
+   "Brattain, L.",
+   "Hahn, J.",
+   "Inan, O.T.",
+   "Mukkamala, R.",
+   "Palmer, J.",
+   "Paydarfar, D.",
+   "Pettigrew, R.I.",
+   "Quyyumi, A.A.",
+   "Telfer, B.",
+   "Jafari, R."
+  ],
+  "title": "Building Digital Twins for Cardiovascular Health: From Principles to Clinical Impact",
+  "journal": "Journal of the American Heart Association",
+  "volume": "13",
+  "issue": "19",
+  "pages": "e031981",
+  "year": 2024,
+  "doi": "10.1161/jaha.123.031981",
+  "type": "journal-article",
+  "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+ },
+ "saizvivo2025": {
+  "authors": [
+   "Saiz-Vivó, M.",
+   "Mill, J.",
+   "Iriart, X.",
+   "Cochet, H.",
+   "Piella, G.",
+   "Sermesant, M.",
+   "Camara, O."
+  ],
+  "title": "Digital twin integrating clinical, morphological and hemodynamic data to identify stroke risk factors",
+  "journal": "npj Digital Medicine",
+  "volume": "8",
+  "issue": "1",
+  "pages": "369",
+  "year": 2025,
+  "doi": "10.1038/s41746-025-01676-1",
+  "type": "journal-article",
+  "publisher": "Springer Science and Business Media LLC"
+ },
+ "kamada2022": {
+  "authors": [
+   "Kamada, H.",
+   "Nakamura, M.",
+   "Ota, H.",
+   "Higuchi, S.",
+   "Takase, K."
+  ],
+  "title": "Blood flow analysis with computational fluid dynamics and 4D-flow MRI for vascular diseases",
+  "journal": "Journal of Cardiology",
+  "volume": "80",
+  "issue": "5",
+  "pages": "386-396",
+  "year": 2022,
+  "doi": "10.1016/j.jjcc.2022.05.007",
+  "type": "journal-article",
+  "publisher": "Elsevier BV"
+ },
+ "sanchez2022": {
+  "authors": [
+   "Sanchez, P.",
+   "Voisey, J.P.",
+   "Xia, T.",
+   "Watson, H.I.",
+   "O’Neil, A.Q.",
+   "Tsaftaris, S.A."
+  ],
+  "title": "Causal machine learning for healthcare and precision medicine",
+  "journal": "Royal Society Open Science",
+  "volume": "9",
+  "issue": "8",
+  "pages": "220638",
+  "year": 2022,
+  "doi": "10.1098/rsos.220638",
+  "type": "journal-article",
+  "publisher": "The Royal Society"
+ },
+ "gornik2021": {
+  "authors": [
+   "Gornik, H.L.",
+   "Rundek, T.",
+   "Gardener, H.",
+   "Benenati, J.F.",
+   "Dahiya, N.",
+   "Hamburg, N.M.",
+   "Kupinski, A.M.",
+   "Leers, S.A.",
+   "Lilly, M.P.",
+   "Lohr, J.M.",
+   "Pellerito, J.S.",
+   "Rholl, K.S.",
+   "Vickery, M.A.",
+   "Hutchisson, M.S.",
+   "Needleman, L."
+  ],
+  "title": "Optimization of duplex velocity criteria for diagnosis of internal carotid artery (ICA) stenosis: A report of the Intersocietal Accreditation Commission (IAC) Vascular Testing Division Carotid Diagnostic Criteria Committee",
+  "journal": "Vascular Medicine",
+  "volume": "26",
+  "issue": "5",
+  "pages": "515-525",
+  "year": 2021,
+  "doi": "10.1177/1358863x211011253",
+  "type": "journal-article",
+  "publisher": "SAGE Publications"
+ },
+ "lyras2021": {
+  "authors": [
+   "Lyras, K.G.",
+   "Lee, J."
+  ],
+  "title": "An improved reduced-order model for pressure drop across arterial stenoses",
+  "journal": "PLOS ONE",
+  "volume": "16",
+  "issue": "10",
+  "pages": "e0258047",
+  "year": 2021,
+  "doi": "10.1371/journal.pone.0258047",
+  "type": "journal-article",
+  "publisher": "Public Library of Science (PLoS)"
+ },
+ "mancia2023": {
+  "authors": [
+   "Mancia, G.",
+   "Kreutz, R.",
+   "Brunström, M.",
+   "Burnier, M.",
+   "Grassi, G.",
+   "Januszewicz, A.",
+   "Muiesan, M.L.",
+   "Tsioufis, K.",
+   "Agabiti-Rosei, E.",
+   "Algharably, E.A.E.",
+   "Azizi, M.",
+   "Benetos, A.",
+   "Borghi, C.",
+   "Hitij, J.B.",
+   "Cifkova, R.",
+   "Coca, A.",
+   "Cornelissen, V.",
+   "Cruickshank, J.K.",
+   "Cunha, P.G.",
+   "Danser, A.J.",
+   "Pinho, R.M.d.",
+   "Delles, C.",
+   "Dominiczak, A.F.",
+   "Dorobantu, M.",
+   "Doumas, M.",
+   "Fernández-Alfonso, M.S.",
+   "Halimi, J.M.",
+   "Járai, Z.",
+   "Jelaković, B.",
+   "Jordan, J.",
+   "Kuznetsova, T.",
+   "Laurent, S.",
+   "Lovic, D.",
+   "Lurbe, E.",
+   "Mahfoud, F.",
+   "Manolis, A.",
+   "Miglinas, M.",
+   "Narkiewicz, K.",
+   "Niiranen, T.",
+   "Palatini, P.",
+   "Parati, G.",
+   "Pathak, A.",
+   "Persu, A.",
+   "Polonia, J.",
+   "Redon, J.",
+   "Sarafidis, P.",
+   "Schmieder, R.",
+   "Spronck, B.",
+   "Stabouli, S.",
+   "Stergiou, G.",
+   "Taddei, S.",
+   "Thomopoulos, C.",
+   "Tomaszewski, M.",
+   "Van de Borne, P.",
+   "Wanner, C.",
+   "Weber, T.",
+   "Williams, B.",
+   "Zhang, Z.Y.",
+   "Kjeldsen, S.E."
+  ],
+  "title": "2023 ESH Guidelines for the management of arterial hypertension The Task Force for the management of arterial hypertension of the European Society of Hypertension",
+  "journal": "Journal of Hypertension",
+  "volume": "41",
+  "issue": "12",
+  "pages": "1874-2071",
+  "year": 2023,
+  "doi": "10.1097/hjh.0000000000003480",
+  "type": "journal-article",
+  "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+ },
+ "yin2024": {
+  "authors": [
+   "Yin, Z.",
+   "Guo, J.",
+   "Li, R.",
+   "Zhou, H.",
+   "Zhang, X.",
+   "Guan, S.",
+   "Tian, Y.",
+   "Jing, L.",
+   "Sun, Q.",
+   "Li, G.",
+   "Xing, L.",
+   "Liu, S."
+  ],
+  "title": "Common carotid artery diameter and the risk of cardiovascular disease mortality: a prospective cohort study in northeast China",
+  "journal": "BMC Public Health",
+  "volume": "24",
+  "issue": "1",
+  "pages": "251",
+  "year": 2024,
+  "doi": "10.1186/s12889-024-17749-x",
+  "type": "journal-article",
+  "publisher": "Springer Science and Business Media LLC"
+ },
+ "johri2026": {
+  "authors": [
+   "Johri, A.M.",
+   "Hill, B.",
+   "Grubic, N.",
+   "Sirwani, B.",
+   "Fraser, M.",
+   "Hétu, M.F.",
+   "Douglas, P.S.",
+   "Fuster, V.",
+   "Ibanez, B.",
+   "Bundgaard, H.",
+   "Sillesen, H."
+  ],
+  "title": "The prevalence of carotid subclinical atherosclerosis according to age: A systematic review and meta-analysis of the young to middle-age",
+  "journal": "Journal of Clinical Lipidology",
+  "volume": "20",
+  "issue": "2",
+  "pages": "250-261",
+  "year": 2026,
+  "doi": "10.1016/j.jacl.2025.10.069",
+  "type": "journal-article",
+  "publisher": "Elsevier BV"
+ },
+ "niederer2021": {
+  "authors": [
+   "Niederer, S.A.",
+   "Sacks, M.S.",
+   "Girolami, M.",
+   "Willcox, K."
+  ],
+  "title": "Scaling digital twins from the artisanal to the industrial",
+  "journal": "Nature Computational Science",
+  "volume": "1",
+  "issue": "5",
+  "pages": "313-320",
+  "year": 2021,
+  "doi": "10.1038/s43588-021-00072-5",
+  "type": "journal-article",
+  "publisher": "Springer Science and Business Media LLC"
+ },
+ "valensendstad2018": {
+  "authors": [
+   "Valen-Sendstad, K.",
+   "Bergersen, A.W.",
+   "Shimogonya, Y.",
+   "Goubergrits, L.",
+   "Bruening, J.",
+   "Pallares, J.",
+   "Cito, S.",
+   "Piskin, S.",
+   "Pekkan, K.",
+   "Geers, A.J.",
+   "Larrabide, I.",
+   "Rapaka, S.",
+   "Mihalef, V.",
+   "Fu, W.",
+   "Qiao, A.",
+   "Jain, K.",
+   "Roller, S.",
+   "Mardal, K.A.",
+   "Kamakoti, R.",
+   "Spirka, T.",
+   "Ashton, N.",
+   "Revell, A.",
+   "Aristokleous, N.",
+   "Houston, J.G.",
+   "Tsuji, M.",
+   "Ishida, F.",
+   "Menon, P.G.",
+   "Browne, L.D.",
+   "Broderick, S.",
+   "Shojima, M.",
+   "Koizumi, S.",
+   "Barbour, M.",
+   "Aliseda, A.",
+   "Morales, H.G.",
+   "Lefèvre, T.",
+   "Hodis, S.",
+   "Al-Smadi, Y.M.",
+   "Tran, J.S.",
+   "Marsden, A.L.",
+   "Vaippummadhom, S.",
+   "Einstein, G.A.",
+   "Brown, A.G.",
+   "Debus, K.",
+   "Niizuma, K.",
+   "Rashad, S.",
+   "Sugiyama, S.i.",
+   "Owais Khan, M.",
+   "Updegrove, A.R.",
+   "Shadden, S.C.",
+   "Cornelissen, B.M.W.",
+   "Majoie, C.B.L.M.",
+   "Berg, P.",
+   "Saalfield, S.",
+   "Kono, K.",
+   "Steinman, D.A."
+  ],
+  "title": "Real-World Variability in the Prediction of Intracranial Aneurysm Wall Shear Stress: The 2015 International Aneurysm CFD Challenge",
+  "journal": "Cardiovascular Engineering and Technology",
+  "volume": "9",
+  "issue": "4",
+  "pages": "544-564",
+  "year": 2018,
+  "doi": "10.1007/s13239-018-00374-2",
+  "type": "journal-article",
+  "publisher": "Springer Science and Business Media LLC"
+ },
+ "tong2023": {
+  "authors": [
+   "Tong, Z.",
+   "Payne, S.J."
+  ],
+  "title": "Investigating spatial variations in dynamic cerebral autoregulation through a computational model of stenosis",
+  "journal": "Physiological Measurement",
+  "volume": "44",
+  "issue": "4",
+  "pages": "044003",
+  "year": 2023,
+  "doi": "10.1088/1361-6579/acca5d",
+  "type": "journal-article",
+  "publisher": "IOP Publishing"
+ },
+ "prosperi2020": {
+  "authors": [
+   "Prosperi, M.",
+   "Guo, Y.",
+   "Sperrin, M.",
+   "Koopman, J.S.",
+   "Min, J.S.",
+   "He, X.",
+   "Rich, S.",
+   "Wang, M.",
+   "Buchan, I.E.",
+   "Bian, J."
+  ],
+  "title": "Causal inference and counterfactual prediction in machine learning for actionable healthcare",
+  "journal": "Nature Machine Intelligence",
+  "volume": "2",
+  "issue": "7",
+  "pages": "369-375",
+  "year": 2020,
+  "doi": "10.1038/s42256-020-0197-y",
+  "type": "journal-article",
+  "publisher": "Springer Science and Business Media LLC"
+ },
+ "eck2016": {
+  "authors": [
+   "Eck, V.G.",
+   "Donders, W.P.",
+   "Sturdy, J.",
+   "Feinberg, J.",
+   "Delhaas, T.",
+   "Hellevik, L.R.",
+   "Huberts, W."
+  ],
+  "title": "A guide to uncertainty quantification and sensitivity analysis for cardiovascular applications",
+  "journal": "International Journal for Numerical Methods in Biomedical Engineering",
+  "volume": "32",
+  "issue": "8",
+  "pages": "e02755",
+  "year": 2016,
+  "doi": "10.1002/cnm.2755",
+  "type": "journal-article",
+  "publisher": "Wiley"
+ },
+ "arzani2022": {
+  "authors": [
+   "Arzani, A.",
+   "Wang, J.X.",
+   "Sacks, M.S.",
+   "Shadden, S.C."
+  ],
+  "title": "Machine Learning for Cardiovascular Biomechanics Modeling: Challenges and Beyond",
+  "journal": "Annals of Biomedical Engineering",
+  "volume": "50",
+  "issue": "6",
+  "pages": "615-627",
+  "year": 2022,
+  "doi": "10.1007/s10439-022-02967-4",
+  "type": "journal-article",
+  "publisher": "Springer Science and Business Media LLC"
+ },
+ "viceconti2021": {
+  "authors": [
+   "Viceconti, M.",
+   "Pappalardo, F.",
+   "Rodriguez, B.",
+   "Horner, M.",
+   "Bischoff, J.",
+   "Musuamba Tshinanu, F."
+  ],
+  "title": "In silico trials: Verification, validation and uncertainty quantification of predictive models used in the regulatory evaluation of biomedical products",
+  "journal": "Methods",
+  "volume": "185",
+  "issue": null,
+  "pages": "120-127",
+  "year": 2021,
+  "doi": "10.1016/j.ymeth.2020.01.011",
+  "type": "journal-article",
+  "publisher": "Elsevier BV"
+ },
+ "paulson2024": {
+  "authors": [
+   "Paulson, O.B.",
+   "Strandgaard, S.",
+   "Olesen, J.",
+   "Baron, J.C."
+  ],
+  "title": "Static autoregulation in humans",
+  "journal": "Journal of Cerebral Blood Flow &amp; Metabolism",
+  "volume": "44",
+  "issue": "12",
+  "pages": "1605-1607",
+  "year": 2024,
+  "doi": "10.1177/0271678x241258701",
+  "type": "journal-article",
+  "publisher": "SAGE Publications"
+ },
+ "mccarthy1996": {
+  "authors": [
+   "McCarthy, W.J.",
+   "Park, A.E.",
+   "Koushanpour, E.",
+   "Pearce, W.H.",
+   "Yao, J.S.T."
+  ],
+  "title": "Carotid Endarterectomy",
+  "journal": "Annals of Surgery",
+  "volume": "224",
+  "issue": "3",
+  "pages": "297-307",
+  "year": 1996,
+  "doi": "10.1097/00000658-199609000-00006",
+  "type": "journal-article",
+  "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+ },
+ "leung2016": {
+  "authors": [
+   "Wang, B.H.",
+   "Leung, A.",
+   "Lownie, S.P."
+  ],
+  "title": "Circle of Willis Collateral During Temporary Internal Carotid Artery Occlusion II: Observations From Computed Tomography Angiography",
+  "journal": "Canadian Journal of Neurological Sciences / Journal Canadien des Sciences Neurologiques",
+  "volume": "43",
+  "issue": "4",
+  "pages": "538-542",
+  "year": 2016,
+  "doi": "10.1017/cjn.2016.10",
+  "type": "journal-article",
+  "publisher": "Cambridge University Press (CUP)"
+ },
+ "tschiderer2023": {
+  "authors": [
+   "Tschiderer, L.",
+   "Seekircher, L.",
+   "Izzo, R.",
+   "Mancusi, C.",
+   "Manzi, M.V.",
+   "Baldassarre, D.",
+   "Amato, M.",
+   "Tremoli, E.",
+   "Veglia, F.",
+   "Tuomainen, T.",
+   "Kauhanen, J.",
+   "Voutilainen, A.",
+   "Iglseder, B.",
+   "Lind, L.",
+   "Rundek, T.",
+   "Desvarieux, M.",
+   "Kato, A.",
+   "de Groot, E.",
+   "Aşçi, G.",
+   "Ok, E.",
+   "Agewall, S.",
+   "Beulens, J.W.J.",
+   "Byrne, C.D.",
+   "Calder, P.C.",
+   "Gerstein, H.C.",
+   "Gresele, P.",
+   "Klingenschmid, G.",
+   "Nagai, M.",
+   "Olsen, M.H.",
+   "Parraga, G.",
+   "Safarova, M.S.",
+   "Sattar, N.",
+   "Skilton, M.",
+   "Stehouwer, C.D.A.",
+   "Uthoff, H.",
+   "van Agtmael, M.A.",
+   "van der Heijden, A.A.",
+   "Zozulińska‐Ziółkiewicz, D.A.",
+   "Park, H.",
+   "Lee, M.",
+   "Bae, J.",
+   "Beloqui, O.",
+   "Landecho, M.F.",
+   "Plichart, M.",
+   "Ducimetiere, P.",
+   "Empana, J.P.",
+   "Bokemark, L.",
+   "Bergström, G.",
+   "Schmidt, C.",
+   "Castelnuovo, S.",
+   "Calabresi, L.",
+   "Norata, G.D.",
+   "Grigore, L.",
+   "Catapano, A.",
+   "Zhao, D.",
+   "Wang, M.",
+   "Liu, J.",
+   "Ikram, M.A.",
+   "Kavousi, M.",
+   "Bots, M.L.",
+   "Sweeting, M.J.",
+   "Lorenz, M.W.",
+   "Willeit, P.",
+   ", "
+  ],
+  "title": "Association of Intima‐Media Thickness Measured at the Common Carotid Artery With Incident Carotid Plaque: Individual Participant Data Meta‐Analysis of 20 Prospective Studies",
+  "journal": "Journal of the American Heart Association",
+  "volume": "12",
+  "issue": "12",
+  "pages": "e027657",
+  "year": 2023,
+  "doi": "10.1161/jaha.122.027657",
+  "type": "journal-article",
+  "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+ },
+ "piesanen2023": {
+  "authors": [
+   "Piesanen, J.",
+   "Kunnas, T.",
+   "Nikkari, S.T."
+  ],
+  "title": "Hematocrit value at early middle age predicts hypertension at late middle age; the Tampere adult population cardiovascular risk study, a 30-year follow-up",
+  "journal": "Preventive Medicine Reports",
+  "volume": "33",
+  "issue": null,
+  "pages": "102192",
+  "year": 2023,
+  "doi": "10.1016/j.pmedr.2023.102192",
+  "type": "journal-article",
+  "publisher": "Elsevier BV"
+ },
+ "eisenga2018": {
+  "authors": [
+   "Eisenga, M.F.",
+   "Kieneker, L.M.",
+   "Touw, D.J.",
+   "Nolte, I.M.",
+   "van der Meer, P.",
+   "Huls, G.",
+   "Gaillard, C.A.",
+   "Bakker, S.J."
+  ],
+  "title": "Active Smoking and Hematocrit and Fasting Circulating Erythropoietin Concentrations in the General Population",
+  "journal": "Mayo Clinic Proceedings",
+  "volume": "93",
+  "issue": "3",
+  "pages": "337-343",
+  "year": 2018,
+  "doi": "10.1016/j.mayocp.2018.01.005",
+  "type": "journal-article",
+  "publisher": "Elsevier BV"
+ },
+ "kesmarky2008": {
+  "authors": [
+   "Késmárky, G.",
+   "Kenyeres, P.",
+   "Rábai, M.",
+   "Tóth, K."
+  ],
+  "title": "Plasma viscosity: A forgotten variable",
+  "journal": "Clinical Hemorheology and Microcirculation",
+  "volume": "39",
+  "issue": "1-4",
+  "pages": "243-246",
+  "year": 2008,
+  "doi": "10.3233/ch-2008-1088",
+  "type": "journal-article",
+  "publisher": "SAGE Publications"
+ },
+ "uejima2020": {
+  "authors": [
+   "Uejima, T.",
+   "Dunstan, F.D.",
+   "Arbustini, E.",
+   "Łoboz-Grudzień, K.",
+   "Hughes, A.D.",
+   "Carerj, S.",
+   "Favalli, V.",
+   "Antonini-Canterin, F.",
+   "Vriz, O.",
+   "Vinereanu, D.",
+   "Zamorano, J.L.",
+   "Popescu, B.A.",
+   "Evangelista, A.",
+   "Lancellotti, P.",
+   "Lefthériotis, G.",
+   "Kozakova, M.",
+   "Palombo, C.",
+   "Fraser, A.G.",
+   ", "
+  ],
+  "title": "Age-specific reference values for carotid arterial stiffness estimated by ultrasonic wall tracking",
+  "journal": "Journal of Human Hypertension",
+  "volume": "34",
+  "issue": "3",
+  "pages": "214-222",
+  "year": 2020,
+  "doi": "10.1038/s41371-019-0228-5",
+  "type": "journal-article",
+  "publisher": "Springer Science and Business Media LLC"
+ },
+ "wang2023": {
+  "authors": [
+   "Wang, S.",
+   "Wu, D.",
+   "Li, G.",
+   "Zhang, Z.",
+   "Xiao, W.",
+   "Li, R.",
+   "Qiao, A.",
+   "Jin, L.",
+   "Liu, H."
+  ],
+  "title": "Deep learning-based hemodynamic prediction of carotid artery stenosis before and after surgical treatments",
+  "journal": "Frontiers in Physiology",
+  "volume": "13",
+  "issue": null,
+  "pages": "1094743",
+  "year": 2023,
+  "doi": "10.3389/fphys.2022.1094743",
+  "type": "journal-article",
+  "publisher": "Frontiers Media SA"
+ },
+ "corral2020": [
+  {
+   "authors": [
+    "Corral-Acero, J.",
+    "Margara, F.",
+    "Marciniak, M.",
+    "Rodero, C.",
+    "Loncaric, F.",
+    "Feng, Y.",
+    "Gilbert, A.",
+    "Fernandes, J.F.",
+    "Bukhari, H.A.",
+    "Wajdan, A.",
+    "Martinez, M.V.",
+    "Santos, M.S.",
+    "Shamohammdi, M.",
+    "Luo, H.",
+    "Westphal, P.",
+    "Leeson, P.",
+    "DiAchille, P.",
+    "Gurev, V.",
+    "Mayr, M.",
+    "Geris, L.",
+    "Pathmanathan, P.",
+    "Morrison, T.",
+    "Cornelussen, R.",
+    "Prinzen, F.",
+    "Delhaas, T.",
+    "Doltra, A.",
+    "Sitges, M.",
+    "Vigmond, E.J.",
+    "Zacur, E.",
+    "Grau, V.",
+    "Rodriguez, B.",
+    "Remme, E.W.",
+    "Niederer, S.",
+    "Mortier, P.",
+    "McLeod, K.",
+    "Potse, M.",
+    "Pueyo, E.",
+    "Bueno-Orovio, A.",
+    "Lamata, P."
+   ],
+   "title": "The ‘Digital Twin’ to enable the vision of precision cardiology",
+   "journal": "European Heart Journal",
+   "volume": "41",
+   "issue": "48",
+   "pages": "4556-4564",
+   "year": 2020,
+   "doi": "10.1093/eurheartj/ehaa159",
+   "type": "journal-article",
+   "publisher": "Oxford University Press (OUP)"
+  },
+  {
+   "authors": [
+    "Fernandes, J.F.",
+    "Bossa, M.N.",
+    "Garcia-Sineriz, I.",
+    "Garcia-Elcano, L.",
+    "Berto, A.",
+    "Giraldo Del Viejo, E.",
+    "Giraldez Suarez, J.",
+    "Galvan Prieto, M.",
+    "Garcia-Mato, D.",
+    "Cabrera, J.A.",
+    "Diez-Lopez, C.",
+    "Lamata, P.",
+    "Corral Acero, J."
+   ],
+   "title": "A digital twin approach for automated left ventricular wall thickness assessment from 2D echocardiography",
+   "journal": "European Heart Journal",
+   "volume": "46",
+   "issue": "Supplement_1",
+   "pages": "ehaf784.4460",
+   "year": 2025,
+   "doi": "10.1093/eurheartj/ehaf784.4460",
+   "type": "journal-article",
+   "publisher": "Oxford University Press (OUP)"
+  },
+  {
+   "authors": [
+    "Iftikhar, H."
+   ],
+   "title": "Next-Generation Space Cardiology: Developing a COMSOL-Enabled Digital Heart Twin for Long-Duration Missions",
+   "journal": "",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2025,
+   "doi": "10.32388/7afxp3",
+   "type": "posted-content",
+   "publisher": "Qeios Ltd"
+  }
+ ],
+ "boileau2015": [
+  {
+   "authors": [
+    "Boileau, E.",
+    "Nithiarasu, P.",
+    "Blanco, P.J.",
+    "Müller, L.O.",
+    "Fossan, F.E.",
+    "Hellevik, L.R.",
+    "Donders, W.P.",
+    "Huberts, W.",
+    "Willemet, M.",
+    "Alastruey, J."
+   ],
+   "title": "A benchmark study of numerical schemes for one‐dimensional arterial blood flow modelling",
+   "journal": "International Journal for Numerical Methods in Biomedical Engineering",
+   "volume": "31",
+   "issue": "10",
+   "pages": "e02732",
+   "year": 2015,
+   "doi": "10.1002/cnm.2732",
+   "type": "journal-article",
+   "publisher": "Wiley"
+  },
+  {
+   "authors": [
+    "Henderson, D."
+   ],
+   "title": "Path-Conservative Numerical Methods for a Variable-Radius One-Dimensional Arterial-Flow Model",
+   "journal": "",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": null,
+   "doi": "10.37099/mtu.dc.etdr/2134",
+   "type": "dissertation",
+   "publisher": "Michigan Technological University"
+  },
+  {
+   "authors": [
+    ", ",
+    "Bernhard, S."
+   ],
+   "title": "Transient integral boundary layer method to simulate entrance flow conditions in one-dimensional arterial blood flow",
+   "journal": "",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": null,
+   "doi": "10.53846/goediss-2662",
+   "type": "dissertation",
+   "publisher": "University Goettingen Repository"
+  }
+ ],
+ "alastruey2008": [
+  {
+   "authors": [
+    "Alastruey, J.",
+    "Parker, K.H.",
+    "Peir�, J.",
+    "Sherwin, S.J."
+   ],
+   "title": "Lumped Parameter Outflow Models for 1-D Blood Flow Simulations: Effect on Pulse Waves and Parameter Estimation",
+   "journal": "Communications in Computational Physics",
+   "volume": "4",
+   "issue": "2",
+   "pages": "317-336",
+   "year": 2008,
+   "doi": "10.4208/cicp.2008.v4.p317",
+   "type": "journal-article",
+   "publisher": "Global Science Press"
+  },
+  {
+   "authors": [
+    "Mirramezani, M.",
+    "Shadden, S.C."
+   ],
+   "title": "Distributed lumped parameter modeling of blood flow in compliant vessels",
+   "journal": "Journal of Biomechanics",
+   "volume": "140",
+   "issue": null,
+   "pages": "111161",
+   "year": 2022,
+   "doi": "10.1016/j.jbiomech.2022.111161",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "Milišić, V.",
+    "Quarteroni, A."
+   ],
+   "title": "Analysis of lumped parameter models for blood flow simulations and their relation with 1D models",
+   "journal": "ESAIM: Mathematical Modelling and Numerical Analysis",
+   "volume": "38",
+   "issue": "4",
+   "pages": "613-632",
+   "year": 2004,
+   "doi": "10.1051/m2an:2004036",
+   "type": "journal-article",
+   "publisher": "EDP Sciences"
+  }
+ ],
+ "hoi2010": [
+  {
+   "authors": [
+    "Hoi, Y.",
+    "Wasserman, B.A.",
+    "Xie, Y.J.",
+    "Najjar, S.S.",
+    "Ferruci, L.",
+    "Lakatta, E.G.",
+    "Gerstenblith, G.",
+    "Steinman, D.A."
+   ],
+   "title": "Characterization of volumetric flow rate waveforms at the carotid bifurcations of older adults",
+   "journal": "Physiological Measurement",
+   "volume": "31",
+   "issue": "3",
+   "pages": "291-302",
+   "year": 2010,
+   "doi": "10.1088/0967-3334/31/3/002",
+   "type": "journal-article",
+   "publisher": "IOP Publishing"
+  },
+  {
+   "authors": [
+    "Hoi, Y.",
+    "Wasserman, B.A.",
+    "Lakatta, E.G.",
+    "Steinman, D.A."
+   ],
+   "title": "Carotid Bifurcation Hemodynamics in Older Adults: Effect of Measured Versus Assumed Flow Waveform",
+   "journal": "Journal of Biomechanical Engineering",
+   "volume": "132",
+   "issue": "7",
+   "pages": "071006",
+   "year": 2010,
+   "doi": "10.1115/1.4001265",
+   "type": "journal-article",
+   "publisher": "Wiley"
+  },
+  {
+   "authors": [
+    "Hoi, Y.",
+    "Wasserman, B.A.",
+    "Steinman, D.A."
+   ],
+   "title": "Normal Carotid Bifurcation Hemodynamics in Older Adults: Effect of Measured vs. Allometrically-Scaled Flow Rate Boundary Conditions",
+   "journal": "ASME 2009 Summer Bioengineering Conference, Parts A and B",
+   "volume": null,
+   "issue": null,
+   "pages": "167-168",
+   "year": 2009,
+   "doi": "10.1115/sbc2009-203639",
+   "type": "proceedings-article",
+   "publisher": "American Society of Mechanical Engineers"
+  }
+ ],
+ "celik2008": [
+  {
+   "authors": [],
+   "title": "Procedure for Estimation and Reporting of Uncertainty Due to Discretization in CFD Applications",
+   "journal": "Journal of Fluids Engineering",
+   "volume": "130",
+   "issue": "7",
+   "pages": "078001",
+   "year": 2008,
+   "doi": "10.1115/1.2960953",
+   "type": "journal-article",
+   "publisher": "ASME International"
+  },
+  {
+   "authors": [
+    "Pino-Romainville, F.A.",
+    "Nanduri, J.R.",
+    "Celik, I.B.",
+    "Rai, A.T."
+   ],
+   "title": "Quantification of Discretization Error in Wall Shear Stress Calculations for Aneurismal Flows Using CFD",
+   "journal": "Volume 2: Fora",
+   "volume": null,
+   "issue": null,
+   "pages": "95-101",
+   "year": 2008,
+   "doi": "10.1115/fedsm2008-55279",
+   "type": "proceedings-article",
+   "publisher": "ASMEDC"
+  },
+  {
+   "authors": [
+    "Phillips, T.",
+    "Roy, C.J."
+   ],
+   "title": "Defect Correction and Error Transport Discretization Error Estimation for Applications in CFD",
+   "journal": "32nd AIAA Applied Aerodynamics Conference",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2014,
+   "doi": "10.2514/6.2014-2572",
+   "type": "proceedings-article",
+   "publisher": "American Institute of Aeronautics and Astronautics"
+  }
+ ],
+ "saltelli2010": [
+  {
+   "authors": [
+    "Saltelli, A.",
+    "Annoni, P.",
+    "Azzini, I.",
+    "Campolongo, F.",
+    "Ratto, M.",
+    "Tarantola, S."
+   ],
+   "title": "Variance based sensitivity analysis of model output. Design and estimator for the total sensitivity index",
+   "journal": "Computer Physics Communications",
+   "volume": "181",
+   "issue": "2",
+   "pages": "259-270",
+   "year": 2010,
+   "doi": "10.1016/j.cpc.2009.09.018",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "Chan, K.",
+    "Saltelli, A.",
+    "Tarantola, S."
+   ],
+   "title": "Sensitivity analysis of model output",
+   "journal": "Proceedings of the 29th conference on Winter simulation  - WSC '97",
+   "volume": null,
+   "issue": null,
+   "pages": "261-268",
+   "year": 1997,
+   "doi": "10.1145/268437.268489",
+   "type": "proceedings-article",
+   "publisher": "ACM Press"
+  },
+  {
+   "authors": [
+    "Gertler, J.",
+    "Sipos, F."
+   ],
+   "title": "Performance index sensitivity of the constrained minimum variance input-output estimator",
+   "journal": "Automatica",
+   "volume": "17",
+   "issue": "2",
+   "pages": "401-405",
+   "year": 1981,
+   "doi": "10.1016/0005-1098(81)90060-1",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  }
+ ],
+ "young1973": [
+  {
+   "authors": [
+    "Young, D.F.",
+    "Tsai, F.Y."
+   ],
+   "title": "Flow characteristics in models of arterial stenoses — I. Steady flow",
+   "journal": "Journal of Biomechanics",
+   "volume": "6",
+   "issue": "4",
+   "pages": "395-410",
+   "year": 1973,
+   "doi": "10.1016/0021-9290(73)90099-7",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "Young, D.F.",
+    "Tsai, F.Y."
+   ],
+   "title": "Flow characteristics in models of arterial stenoses — II. Unsteady flow",
+   "journal": "Journal of Biomechanics",
+   "volume": "6",
+   "issue": "5",
+   "pages": "547-559",
+   "year": 1973,
+   "doi": "10.1016/0021-9290(73)90012-2",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "Stergiopulos, N.",
+    "Young, D.",
+    "Rogge, T."
+   ],
+   "title": "Computer simulation of arterial flow with applications to arterial and aortic stenoses",
+   "journal": "Journal of Biomechanics",
+   "volume": "25",
+   "issue": "12",
+   "pages": "1477-1488",
+   "year": 1992,
+   "doi": "10.1016/0021-9290(92)90060-e",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  }
+ ],
+ "stergiopulos1992": [
+  {
+   "authors": [
+    "Stergiopulos, N.",
+    "Young, D.",
+    "Rogge, T."
+   ],
+   "title": "Computer simulation of arterial flow with applications to arterial and aortic stenoses",
+   "journal": "Journal of Biomechanics",
+   "volume": "25",
+   "issue": "12",
+   "pages": "1477-1488",
+   "year": 1992,
+   "doi": "10.1016/0021-9290(92)90060-e",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "Stergiopulos, N."
+   ],
+   "title": "Computer simulation of arterial blood flow",
+   "journal": "",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": null,
+   "doi": "10.31274/rtd-180813-9416",
+   "type": "dissertation",
+   "publisher": "Iowa State University"
+  },
+  {
+   "authors": [],
+   "title": "Mathematical modeling of non-Newtonian fluid in arterial blood flow through various stenoses",
+   "journal": "",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": null,
+   "doi": "10.37473/fic/10.1186/s13662-021-03492-9",
+   "type": "component",
+   "publisher": "Rescognito, Inc."
+  }
+ ],
+ "grant2003": [
+  {
+   "authors": [
+    "Grant, E.",
+    "Benson, C.",
+    "Moneta, G."
+   ],
+   "title": "Carotid artery stenosis: gray-scale and Doppler ultrasound diagnosis. Society of Radiologists in ultrasound consensus conference",
+   "journal": "Journal of Vascular Surgery",
+   "volume": "39",
+   "issue": "3",
+   "pages": "694",
+   "year": 2004,
+   "doi": "10.1016/j.jvs.2003.12.013",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [],
+   "title": "Carotid Artery Stenosis: Grayscale and Doppler Ultrasound Diagnosis—Society of Radiologists in Ultrasound Consensus Conference: Erratum",
+   "journal": "Ultrasound Quarterly",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2024,
+   "doi": "10.1097/ruq.0000000000000679",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [
+    "Grant, E.G.",
+    "Benson, C.B.",
+    "Moneta, G.L.",
+    "Alexandrov, A.V.",
+    "Baker, J.D.",
+    "Bluth, E.I.",
+    "Carroll, B.A.",
+    "Eliasziw, M.",
+    "Gocke, J.",
+    "Hertzberg, B.S.",
+    "Katanick, S.",
+    "Needleman, L.",
+    "Pellerito, J.",
+    "Polak, J.F.",
+    "Rholl, K.S.",
+    "Wooster, D.L.",
+    "Zierler, R.E."
+   ],
+   "title": "Carotid Artery Stenosis: Gray-Scale and Doppler US Diagnosis—Society of Radiologists in Ultrasound Consensus Conference",
+   "journal": "Radiology",
+   "volume": "229",
+   "issue": "2",
+   "pages": "340-346",
+   "year": 2003,
+   "doi": "10.1148/radiol.2292030516",
+   "type": "journal-article",
+   "publisher": "Radiological Society of North America (RSNA)"
+  }
+ ],
+ "neff2005": [
+  {
+   "authors": [
+    "BIN, W.",
+    "liangjie, L.",
+    "Jie, L."
+   ],
+   "title": "Consistency of hemodynamics information measured by 4D Flow MRI and 2D phase contrast MRI in patients with mild to moderate carotid artery stenosis",
+   "journal": "ISMRM Annual Meeting",
+   "volume": null,
+   "issue": null,
+   "pages": "2769",
+   "year": null,
+   "doi": "10.58530/2024/2769",
+   "type": "proceedings-article",
+   "publisher": "ISMRM"
+  },
+  {
+   "authors": [
+    "Johansson, E."
+   ],
+   "title": "CALCIFICATIONS OF THE INTRACRANIAL CAROTID ARTERY SELDOM CAUSE STENOSIS: A 4D FLOW MRI STUDY",
+   "journal": "",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2018,
+   "doi": "10.26226/morressier.5ab8f560d462b8029238cd93",
+   "type": "posted-content",
+   "publisher": "Morressier"
+  },
+  {
+   "authors": [
+    "Sadat Safavi, T.",
+    "Fatouraee, N.",
+    "Soleimani, E."
+   ],
+   "title": "Quantification of Blood Flow Velocity of the Internal Carotid Artery: A Comparison Between Phase-Contrast MRI and Doppler Ultrasound",
+   "journal": "2017 24th National and 2nd International Iranian Conference on Biomedical Engineering (ICBME)",
+   "volume": null,
+   "issue": null,
+   "pages": "330-333",
+   "year": 2017,
+   "doi": "10.1109/icbme.2017.8430232",
+   "type": "proceedings-article",
+   "publisher": "IEEE"
+  }
+ ],
+ "reneman2008": [
+  {
+   "authors": [
+    "Reneman, R.S.",
+    "Hoeks, A.P.G."
+   ],
+   "title": "Wall shear stress as measured in vivo: consequences for the design of the arterial system",
+   "journal": "Medical &amp; Biological Engineering &amp; Computing",
+   "volume": "46",
+   "issue": "5",
+   "pages": "499-507",
+   "year": 2008,
+   "doi": "10.1007/s11517-008-0330-2",
+   "type": "journal-article",
+   "publisher": "Springer Science and Business Media LLC"
+  },
+  {
+   "authors": [
+    "Reneman, R.S.",
+    "Arts, T.",
+    "Hoeks, A.P."
+   ],
+   "title": "Wall Shear Stress – an Important Determinant of Endothelial Cell Function and Structure – in the Arterial System in vivo",
+   "journal": "Journal of Vascular Research",
+   "volume": "43",
+   "issue": "3",
+   "pages": "251-269",
+   "year": 2006,
+   "doi": "10.1159/000091648",
+   "type": "journal-article",
+   "publisher": "S. Karger AG"
+  },
+  {
+   "authors": [
+    "Reneman, R.S.",
+    "Vink, H.",
+    "Hoeks, A.P."
+   ],
+   "title": "Wall shear stress revisited",
+   "journal": "Artery Research",
+   "volume": "3",
+   "issue": "2",
+   "pages": "73",
+   "year": 2009,
+   "doi": "10.1016/j.artres.2009.02.005",
+   "type": "journal-article",
+   "publisher": "Springer Science and Business Media LLC"
+  }
+ ],
+ "segers2009": [
+  {
+   "authors": [
+    "Segers, P.",
+    "Mahieu, D.",
+    "Kips, J.",
+    "Rietzschel, E.",
+    "De Buyzere, M.",
+    "De Bacquer, D.",
+    "Bekaert, S.",
+    "De Backer, G.",
+    "Gillebert, T.",
+    "Verdonck, P.",
+    "Van Bortel, L."
+   ],
+   "title": "Amplification of the Pressure Pulse in the Upper Limb in Healthy, Middle-Aged Men and Women",
+   "journal": "Hypertension",
+   "volume": "54",
+   "issue": "2",
+   "pages": "414-420",
+   "year": 2009,
+   "doi": "10.1161/hypertensionaha.109.133009",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [
+    "O'Rourke, M.F.",
+    "Adji, A."
+   ],
+   "title": "Central Pressure and Pulse Wave Amplification in the Upper Limb",
+   "journal": "Hypertension",
+   "volume": "55",
+   "issue": "1",
+   "pages": null,
+   "year": 2010,
+   "doi": "10.1161/hypertensionaha.109.140509",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [
+    "Segers, P.",
+    "Rietzschel, E.R.",
+    "De Buyzere, M.L.",
+    "Vermeersch, S.J.",
+    "De Bacquer, D.",
+    "Van Bortel, L.M.",
+    "De Backer, G.",
+    "Gillebert, T.C.",
+    "Verdonck, P.R."
+   ],
+   "title": "Noninvasive (Input) Impedance, Pulse Wave Velocity, and Wave Reflection in Healthy Middle-Aged Men and Women",
+   "journal": "Hypertension",
+   "volume": "49",
+   "issue": "6",
+   "pages": "1248-1255",
+   "year": 2007,
+   "doi": "10.1161/hypertensionaha.106.085480",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  }
+ ],
+ "wangpayne2024": [
+  {
+   "authors": [
+    "Wang, Y.",
+    "Payne, S.J."
+   ],
+   "title": "Static autoregulation in humans",
+   "journal": "Journal of Cerebral Blood Flow &amp; Metabolism",
+   "volume": "44",
+   "issue": "11",
+   "pages": "1191-1207",
+   "year": 2024,
+   "doi": "10.1177/0271678x231210430",
+   "type": "journal-article",
+   "publisher": "SAGE Publications"
+  },
+  {
+   "authors": [
+    "Nakamura, K.",
+    "Kondoh, Y.",
+    "Mizusawa, S.",
+    "Kinoshita, T."
+   ],
+   "title": "Individuality of cerebral blood flow autoregulation in rats confirmed by mathematical model simulation of brain blood vessels",
+   "journal": "Cerebral Blood Flow and Metabolism (Japanese journal of cerebral blood flow and metabolism)",
+   "volume": "25",
+   "issue": "2",
+   "pages": "43-49",
+   "year": 2014,
+   "doi": "10.16977/cbfm.25.2_43",
+   "type": "journal-article",
+   "publisher": "The Japanese Society of Cerebral Blood Flow and Metabolism"
+  },
+  {
+   "authors": [
+    "Rowley, A.B.",
+    "Stephens, C.J.",
+    "Payne, S.J."
+   ],
+   "title": "A compact physiological model of the autoregulation of cerebral blood vessels",
+   "journal": "Journal of Cerebral Blood Flow &amp; Metabolism",
+   "volume": "25",
+   "issue": "1_suppl",
+   "pages": "S165-S165",
+   "year": 2005,
+   "doi": "10.1038/sj.jcbfm.9591524.0165",
+   "type": "journal-article",
+   "publisher": "SAGE Publications"
+  }
+ ],
+ "wright2011": [
+  {
+   "authors": [
+    "Ostchega, Y.",
+    "Hughes, J.P.",
+    "Zhang, G.",
+    "Nwankwo, T.",
+    "Chiappa, M.M."
+   ],
+   "title": "Mean mid-arm circumference and blood pressure cuff sizes for US adults",
+   "journal": "Blood Pressure Monitoring",
+   "volume": "18",
+   "issue": "3",
+   "pages": "138-143",
+   "year": 2013,
+   "doi": "10.1097/mbp.0b013e3283617606",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [
+    "Ostchega, Y.",
+    "Hughes, J.P.",
+    "Nwankwo, T.",
+    "Zhang, G."
+   ],
+   "title": "Mean mid-arm circumference and blood pressure cuff sizes for US children, adolescents and adults",
+   "journal": "Blood Pressure Monitoring",
+   "volume": "23",
+   "issue": "6",
+   "pages": "305-311",
+   "year": 2018,
+   "doi": "10.1097/mbp.0000000000000349",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [
+    "Hadaegh, F.",
+    "Shafiee, G.",
+    "Hatami, M.",
+    "Azizi, F."
+   ],
+   "title": "Systolic and diastolic blood pressure, mean arterial pressure and pulse pressure for prediction of cardiovascular events and mortality in a Middle Eastern population",
+   "journal": "Blood Pressure",
+   "volume": "21",
+   "issue": "1",
+   "pages": "12-18",
+   "year": 2012,
+   "doi": "10.3109/08037051.2011.585808",
+   "type": "journal-article",
+   "publisher": "Informa UK Limited"
+  }
+ ],
+ "pries1992": [
+  {
+   "authors": [
+    "Pries, A.R.",
+    "Neuhaus, D.",
+    "Gaehtgens, P."
+   ],
+   "title": "Blood viscosity in tube flow: dependence on diameter and hematocrit",
+   "journal": "American Journal of Physiology-Heart and Circulatory Physiology",
+   "volume": "263",
+   "issue": "6",
+   "pages": "H1770-H1778",
+   "year": 1992,
+   "doi": "10.1152/ajpheart.1992.263.6.h1770",
+   "type": "journal-article",
+   "publisher": "American Physiological Society"
+  },
+  {
+   "authors": [
+    "Pries, A.",
+    "Gaehtgens, P.",
+    "Kanzow, G."
+   ],
+   "title": "MICROVASCULAR DISTRIBUTION OF BLOOD VOLUME FLOW AND HEMATOCRIT AS RELATED TO OXYGEN DELIVERY",
+   "journal": "Oxygen Transport to Tissue",
+   "volume": null,
+   "issue": null,
+   "pages": "291-300",
+   "year": 1981,
+   "doi": "10.1016/b978-0-08-027346-4.50077-2",
+   "type": "book-chapter",
+   "publisher": "Elsevier"
+  },
+  {
+   "authors": [
+    "Gaehtgens, P.",
+    "Pries, A.R."
+   ],
+   "title": "Role of the Endothelial Surface Coat in Microvessel Blood Flow",
+   "journal": "Ischemic Blood Flow in the Brain",
+   "volume": null,
+   "issue": null,
+   "pages": "25-32",
+   "year": 2001,
+   "doi": "10.1007/978-4-431-67899-1_4",
+   "type": "book-chapter",
+   "publisher": "Springer Japan"
+  }
+ ],
+ "deweerd2010": [
+  {
+   "authors": [
+    "de Weerd, M.",
+    "Greving, J.",
+    "Hedblad, B."
+   ],
+   "title": "Prevalence of Asymptomatic Carotid Artery Stenosis in the General Population: An Individual Participant Data Meta-Analysis",
+   "journal": "Journal of Vascular Surgery",
+   "volume": "53",
+   "issue": "4",
+   "pages": "1159",
+   "year": 2011,
+   "doi": "10.1016/j.jvs.2011.02.041",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "de Weerd, M.",
+    "Greving, J.P.",
+    "Hedblad, B.",
+    "Lorenz, M.W.",
+    "Mathiesen, E.B.",
+    "O'Leary, D.H.",
+    "Rosvall, M.",
+    "Sitzer, M.",
+    "Buskens, E.",
+    "Bots, M.L."
+   ],
+   "title": "Prevalence of Asymptomatic Carotid Artery Stenosis in the General Population",
+   "journal": "Stroke",
+   "volume": "41",
+   "issue": "6",
+   "pages": "1294-1297",
+   "year": 2010,
+   "doi": "10.1161/strokeaha.110.581058",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [
+    "Moneta, G."
+   ],
+   "title": "Prevalence of Asymptomatic Carotid Artery Stenosis in the General Population: An Individual Participant Data Meta-Analysis",
+   "journal": "Yearbook of Vascular Surgery",
+   "volume": "2011",
+   "issue": null,
+   "pages": "240-242",
+   "year": 2011,
+   "doi": "10.1016/j.yvas.2011.07.034",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  }
+ ],
+ "song2020": [
+  {
+   "authors": [
+    "Song, P.",
+    "Fang, Z.",
+    "Wang, H.",
+    "Cai, Y.",
+    "Rahimi, K.",
+    "Zhu, Y.",
+    "Fowkes, F.G.R.",
+    "Fowkes, F.J.I.",
+    "Rudan, I."
+   ],
+   "title": "Global and regional prevalence, burden, and risk factors for carotid atherosclerosis: a systematic review, meta-analysis, and modelling study",
+   "journal": "The Lancet Global Health",
+   "volume": "8",
+   "issue": "5",
+   "pages": "e721-e729",
+   "year": 2020,
+   "doi": "10.1016/s2214-109x(20)30117-0",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "Joh, J.H.",
+    "Cho, S."
+   ],
+   "title": "Cardiovascular risk of carotid atherosclerosis: global consensus beyond societal guidelines",
+   "journal": "The Lancet Global Health",
+   "volume": "8",
+   "issue": "5",
+   "pages": "e625-e626",
+   "year": 2020,
+   "doi": "10.1016/s2214-109x(20)30132-7",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "Kamtchum-Tatuene, J."
+   ],
+   "title": "Epidemiology of carotid atherosclerosis in Africa: a blind spot",
+   "journal": "The Lancet Global Health",
+   "volume": "8",
+   "issue": "8",
+   "pages": "e996",
+   "year": 2020,
+   "doi": "10.1016/s2214-109x(20)30292-8",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  }
+ ],
+ "vanbuuren2011": [
+  {
+   "authors": [
+    "van Buuren, S.",
+    "Groothuis-Oudshoorn, K."
+   ],
+   "title": "mice: Multivariate Imputation by Chained Equations",
+   "journal": "CRAN: Contributed Packages",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2006,
+   "doi": "10.32614/cran.package.mice",
+   "type": "dataset",
+   "publisher": "The R Foundation"
+  },
+  {
+   "authors": [
+    "van Buuren, S."
+   ],
+   "title": "MICE – Multivariate Imputation by Chained Equations",
+   "journal": "Wiley StatsRef: Statistics Reference Online",
+   "volume": null,
+   "issue": null,
+   "pages": "1-8",
+   "year": 2026,
+   "doi": "10.1002/9781118445112.stat08300",
+   "type": "other",
+   "publisher": "Wiley"
+  },
+  {
+   "authors": [
+    "Buuren, S.v.",
+    "Groothuis-Oudshoorn, K."
+   ],
+   "title": "<b>mice</b>: Multivariate Imputation by Chained Equations in<i>R</i>",
+   "journal": "Journal of Statistical Software",
+   "volume": "45",
+   "issue": "3",
+   "pages": null,
+   "year": 2011,
+   "doi": "10.18637/jss.v045.i03",
+   "type": "journal-article",
+   "publisher": "Foundation for Open Access Statistic"
+  }
+ ],
+ "menter1994": [
+  {
+   "authors": [
+    "Menter, F.R."
+   ],
+   "title": "Two-equation eddy-viscosity turbulence models for engineering applications",
+   "journal": "AIAA Journal",
+   "volume": "32",
+   "issue": "8",
+   "pages": "1598-1605",
+   "year": 1994,
+   "doi": "10.2514/3.12149",
+   "type": "journal-article",
+   "publisher": "American Institute of Aeronautics and Astronautics (AIAA)"
+  },
+  {
+   "authors": [
+    "Menter, F.",
+    "Rumsey, C."
+   ],
+   "title": "Assessment of two-equation turbulence models for transonic flows",
+   "journal": "Fluid Dynamics Conference",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 1994,
+   "doi": "10.2514/6.1994-2343",
+   "type": "proceedings-article",
+   "publisher": "American Institute of Aeronautics and Astronautics"
+  },
+  {
+   "authors": [
+    "Menter, F.R."
+   ],
+   "title": "A Comparison of Some Recent Eddy-Viscosity Turbulence Models",
+   "journal": "Journal of Fluids Engineering",
+   "volume": "118",
+   "issue": "3",
+   "pages": "514-519",
+   "year": 1996,
+   "doi": "10.1115/1.2817788",
+   "type": "journal-article",
+   "publisher": "ASME International"
+  }
+ ],
+ "nicoud1999": [
+  {
+   "authors": [
+    "Nicoud, F.",
+    "Ducros, F."
+   ],
+   "title": "Subgrid-Scale Stress Modelling Based on the Square of the Velocity Gradient Tensor",
+   "journal": "Flow, Turbulence and Combustion",
+   "volume": "62",
+   "issue": "3",
+   "pages": "183-200",
+   "year": 1999,
+   "doi": "10.1023/a:1009995426001",
+   "type": "journal-article",
+   "publisher": "Springer Science and Business Media LLC"
+  },
+  {
+   "authors": [
+    "Folch, D.",
+    "Trias, F.",
+    "Gorobets, A.",
+    "Oliva, A."
+   ],
+   "title": "Subgrid-Scale Model Based on the Invariants of the Gradient Model Tensor",
+   "journal": "14th WCCM-ECCOMAS Congress",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2021,
+   "doi": "10.23967/wccm-eccomas.2020.324",
+   "type": "proceedings-article",
+   "publisher": "CIMNE"
+  },
+  {
+   "authors": [
+    "Perot, B."
+   ],
+   "title": "Large Eddy Simulation Using a Transport Equation for the Subgrid-Scale Stress Tensor",
+   "journal": "",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2007,
+   "doi": "10.21236/ada469740",
+   "type": "report",
+   "publisher": "Defense Technical Information Center"
+  }
+ ],
+ "varghese2007": [
+  {
+   "authors": [
+    "VARGHESE, S.S.",
+    "FRANKEL, S.H.",
+    "FISCHER, P.F."
+   ],
+   "title": "Direct numerical simulation of stenotic flows. Part 1. Steady flow",
+   "journal": "Journal of Fluid Mechanics",
+   "volume": "582",
+   "issue": null,
+   "pages": "253-280",
+   "year": 2007,
+   "doi": "10.1017/s0022112007005848",
+   "type": "journal-article",
+   "publisher": "Cambridge University Press (CUP)"
+  },
+  {
+   "authors": [
+    "VARGHESE, S.S.",
+    "FRANKEL, S.H.",
+    "FISCHER, P.F."
+   ],
+   "title": "Direct numerical simulation of stenotic flows. Part 2. Pulsatile flow",
+   "journal": "Journal of Fluid Mechanics",
+   "volume": "582",
+   "issue": null,
+   "pages": "281-318",
+   "year": 2007,
+   "doi": "10.1017/s0022112007005836",
+   "type": "journal-article",
+   "publisher": "Cambridge University Press (CUP)"
+  },
+  {
+   "authors": [
+    "Jain, K."
+   ],
+   "title": "Direct numerical simulation of transitional pulsatile stenotic flow using Lattice Boltzmann Method",
+   "journal": "",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2016,
+   "doi": "10.7287/peerj.preprints.1548v3",
+   "type": "posted-content",
+   "publisher": "PeerJ"
+  }
+ ],
+ "krejza2006": [
+  {
+   "authors": [
+    "Krejza, J.",
+    "Arkuszewski, M.",
+    "Kasner, S.E.",
+    "Weigele, J.",
+    "Ustymowicz, A.",
+    "Hurst, R.W.",
+    "Cucchiara, B.L.",
+    "Messe, S.R."
+   ],
+   "title": "Carotid Artery Diameter in Men and Women and the Relation to Body and Neck Size",
+   "journal": "Stroke",
+   "volume": "37",
+   "issue": "4",
+   "pages": "1103-1105",
+   "year": 2006,
+   "doi": "10.1161/01.str.0000206440.48756.f7",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [],
+   "title": "Carotid Artery Stenting vs Endarterectomy: Are Risks Different in Women and Men?",
+   "journal": "Blogging Stroke",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2021,
+   "doi": "10.1161/blog.20210126.203000",
+   "type": "dataset",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [
+    "Ojaare, M.G.",
+    "Annongu, T.I.",
+    "Msuega, C.D.",
+    "Mohammad, H.O.",
+    "Farati, A.",
+    "Alexander, A.",
+    "Umer, B.P."
+   ],
+   "title": "Carotid artery diameter assessment in men and women and the relation to age, sex and body mass index using ultrasonography",
+   "journal": "International Journal of Advances in Medicine",
+   "volume": "8",
+   "issue": "9",
+   "pages": "1274",
+   "year": 2021,
+   "doi": "10.18203/2349-3933.ijam20213234",
+   "type": "journal-article",
+   "publisher": "Medip Academy"
+  }
+ ],
+ "engelen2015": [
+  {
+   "authors": [
+    "Engelen, L.",
+    "Bossuyt, J.",
+    "Ferreira, I.",
+    "van Bortel, L.M.",
+    "Reesink, K.D.",
+    "Segers, P.",
+    "Stehouwer, C.D.",
+    "Laurent, S.",
+    "Boutouyrie, P."
+   ],
+   "title": "Reference values for local arterial stiffness. Part A",
+   "journal": "Journal of Hypertension",
+   "volume": "33",
+   "issue": "10",
+   "pages": "1981-1996",
+   "year": 2015,
+   "doi": "10.1097/hjh.0000000000000654",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [
+    "Bossuyt, J.",
+    "Engelen, L.",
+    "Ferreira, I.",
+    "Stehouwer, C.D.",
+    "Boutouyrie, P.",
+    "Laurent, S.",
+    "Segers, P.",
+    "Reesink, K.",
+    "Van Bortel, L.M."
+   ],
+   "title": "Reference values for local arterial stiffness. Part B",
+   "journal": "Journal of Hypertension",
+   "volume": "33",
+   "issue": "10",
+   "pages": "1997-2009",
+   "year": 2015,
+   "doi": "10.1097/hjh.0000000000000655",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [
+    "Londono, F.",
+    "Bossuyt, J.",
+    "Engelen, L.",
+    "Stehouwer, C.",
+    "Ferreira, I.",
+    "Laurent, S.",
+    "Boutouyrie, P.",
+    "Segers, P.",
+    "Van Bortel, L."
+   ],
+   "title": "4D.01",
+   "journal": "Journal of Hypertension",
+   "volume": "33",
+   "issue": "Supplement 1",
+   "pages": "e60",
+   "year": 2015,
+   "doi": "10.1097/01.hjh.0000467505.60342.95",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  }
+ ],
+ "mckay1979": [
+  {
+   "authors": [
+    "McKay, M.D.",
+    "Beckman, R.J.",
+    "Conover, W.J."
+   ],
+   "title": "A Comparison of Three Methods for Selecting Values of Input Variables in the Analysis of Output from a Computer Code",
+   "journal": "Technometrics",
+   "volume": "21",
+   "issue": "2",
+   "pages": "239",
+   "year": 1979,
+   "doi": "10.2307/1268522",
+   "type": "journal-article",
+   "publisher": "JSTOR"
+  },
+  {
+   "authors": [
+    "McKay, M.D.",
+    "Beckman, R.J.",
+    "Conover, W.J."
+   ],
+   "title": "Comparison of Three Methods for Selecting Values of Input Variables in the Analysis of Output from a Computer Code",
+   "journal": "Technometrics",
+   "volume": "21",
+   "issue": "2",
+   "pages": "239-245",
+   "year": 1979,
+   "doi": "10.1080/00401706.1979.10489755",
+   "type": "journal-article",
+   "publisher": "Informa UK Limited"
+  },
+  {
+   "authors": [
+    "Mckay, M.D.",
+    "Beckman, R.J.",
+    "Conover, W.J."
+   ],
+   "title": "A Comparison of Three Methods for Selecting Values of Input Variables in the Analysis of Output From a Computer Code",
+   "journal": "Technometrics",
+   "volume": "42",
+   "issue": "1",
+   "pages": "55-61",
+   "year": 2000,
+   "doi": "10.1080/00401706.2000.10485979",
+   "type": "journal-article",
+   "publisher": "Informa UK Limited"
+  }
+ ],
+ "sobol2001": [
+  {
+   "authors": [
+    "Sobol′, I."
+   ],
+   "title": "Global sensitivity indices for nonlinear mathematical models and their Monte Carlo estimates",
+   "journal": "Mathematics and Computers in Simulation",
+   "volume": "55",
+   "issue": "1-3",
+   "pages": "271-280",
+   "year": 2001,
+   "doi": "10.1016/s0378-4754(00)00270-6",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "Sobol', I.M.",
+    "Shukhman, B.V."
+   ],
+   "title": "On Global Sensitivity Indices: Monte Carlo Estimates Affected by Random Errors",
+   "journal": "Monte Carlo Methods and Applications",
+   "volume": "13",
+   "issue": "1",
+   "pages": null,
+   "year": 2007,
+   "doi": "10.1515/mcma.2007.005",
+   "type": "journal-article",
+   "publisher": "Walter de Gruyter GmbH"
+  },
+  {
+   "authors": [
+    "Sobol, I.M.",
+    "Kucherenko, S.S."
+   ],
+   "title": "Global sensitivity indices for nonlinear mathematical models. Review",
+   "journal": "Wilmott",
+   "volume": "2005",
+   "issue": "1",
+   "pages": "56-61",
+   "year": 2005,
+   "doi": "10.1002/wilm.42820050114",
+   "type": "journal-article",
+   "publisher": "Wilmott Magazine Ltd"
+  }
+ ],
+ "holm1979": [
+  {
+   "authors": [],
+   "title": "Correction: An Improved Sequentially Rejective Bonferroni Test Procedure",
+   "journal": "Biometrics",
+   "volume": "43",
+   "issue": "3",
+   "pages": "737",
+   "year": 1987,
+   "doi": "10.2307/2532027",
+   "type": "journal-article",
+   "publisher": "JSTOR"
+  },
+  {
+   "authors": [
+    "Holland, B.S.",
+    "Copenhaver, M.D."
+   ],
+   "title": "An Improved Sequentially Rejective Bonferroni Test Procedure",
+   "journal": "Biometrics",
+   "volume": "43",
+   "issue": "2",
+   "pages": "417",
+   "year": 1987,
+   "doi": "10.2307/2531823",
+   "type": "journal-article",
+   "publisher": "JSTOR"
+  },
+  {
+   "authors": [
+    "ROM, D.M."
+   ],
+   "title": "A sequentially rejective test procedure based on a modified Bonferroni inequality",
+   "journal": "Biometrika",
+   "volume": "77",
+   "issue": "3",
+   "pages": "663-665",
+   "year": 1990,
+   "doi": "10.1093/biomet/77.3.663",
+   "type": "journal-article",
+   "publisher": "Oxford University Press (OUP)"
+  }
+ ],
+ "schafer2024": [
+  {
+   "authors": [
+    "Schäfer, F.",
+    "Schiavazzi, D.E.",
+    "Hellevik, L.R.",
+    "Sturdy, J."
+   ],
+   "title": "Global sensitivity analysis with multifidelity Monte Carlo and polynomial chaos expansion for vascular haemodynamics",
+   "journal": "International Journal for Numerical Methods in Biomedical Engineering",
+   "volume": "40",
+   "issue": "8",
+   "pages": "e3836",
+   "year": 2024,
+   "doi": "10.1002/cnm.3836",
+   "type": "journal-article",
+   "publisher": "Wiley"
+  },
+  {
+   "authors": [
+    "Merritt, M.",
+    "Geraci, G.",
+    "Portone, T.",
+    "Eldred, M."
+   ],
+   "title": "Hybrid multilevel Monte Carlo polynomial chaos method for global sensitivity analysis.",
+   "journal": "Proposed for presentation at the SIAM UQ 22 in , .",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2022,
+   "doi": "10.2172/2002182",
+   "type": "proceedings-article",
+   "publisher": "US DOE"
+  },
+  {
+   "authors": [
+    "Merritt, M.",
+    "Geraci, G.",
+    "Eldred, M.",
+    "Portone, T."
+   ],
+   "title": "Hybrid multi-level Monte Carlo polynomial chaos method for global sensitivity analysis.",
+   "journal": "Proposed for presentation at the SIAM CSE 2021.",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2021,
+   "doi": "10.2172/1847581",
+   "type": "proceedings-article",
+   "publisher": "US DOE"
+  }
+ ],
+ "gates2018": [
+  {
+   "authors": [
+    "Gates, P.E.",
+    "Gurung, A.",
+    "Mazzaro, L.",
+    "Aizawa, K.",
+    "Elyas, S.",
+    "Strain, W.D.",
+    "Shore, A.C.",
+    "Shandas, R."
+   ],
+   "title": "Measurement of Wall Shear Stress Exerted by Flowing Blood in the Human Carotid Artery: Ultrasound Doppler Velocimetry and Echo Particle Image Velocimetry",
+   "journal": "Ultrasound in Medicine &amp; Biology",
+   "volume": "44",
+   "issue": "7",
+   "pages": "1392-1401",
+   "year": 2018,
+   "doi": "10.1016/j.ultrasmedbio.2018.02.013",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "Zhang, F.",
+    "Barker, A.",
+    "Gates, P.",
+    "Strain, W.",
+    "Fulford, J.",
+    "Mazzaro, L.",
+    "Shore, A.",
+    "Bellenger, N.",
+    "Lanning, C.",
+    "Shandas, R."
+   ],
+   "title": "Noninvasive wall shear stress measurements in human carotid artery using echo particle image velocimetry: Initial clinical studies",
+   "journal": "2009 IEEE International Ultrasonics Symposium",
+   "volume": null,
+   "issue": null,
+   "pages": "562-565",
+   "year": 2009,
+   "doi": "10.1109/ultsym.2009.5441616",
+   "type": "proceedings-article",
+   "publisher": "IEEE"
+  },
+  {
+   "authors": [
+    "Zhang, F.",
+    "Gates, P.E.",
+    "Strain, W.D.",
+    "Mazzaro, L.",
+    "Barker, A.J.",
+    "Fulford, J.",
+    "Shore, A.C.",
+    "Bellenger, N.G.",
+    "Lanning, C.",
+    "Shandas, R."
+   ],
+   "title": "Abstract 5031: A Novel Ultrasound-based Wall Shear Stress Biomarker (Echo Particle Image Velocimetry) to Generate Hemodynamic Vascular Profiles in Carotid Arteries: Clinical Studies on 16 Healthy Subjects",
+   "journal": "Circulation",
+   "volume": "120",
+   "issue": "suppl_18",
+   "pages": null,
+   "year": 2009,
+   "doi": "10.1161/circ.120.suppl_18.s1037-a",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  }
+ ],
+ "spronck2021": [
+  {
+   "authors": [
+    "Spronck, B.",
+    "Heusinkveld, M.H.",
+    "Vanmolkot, F.H.",
+    "Roodt, J.O.’.",
+    "Hermeling, E.",
+    "Delhaas, T.",
+    "Kroon, A.A.",
+    "Reesink, K.D."
+   ],
+   "title": "Pressure-dependence of arterial stiffness",
+   "journal": "Journal of Hypertension",
+   "volume": "33",
+   "issue": "2",
+   "pages": "330-338",
+   "year": 2015,
+   "doi": "10.1097/hjh.0000000000000407",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [
+    "Spronck, B."
+   ],
+   "title": "Disentangling Arterial Stiffness and Blood Pressure",
+   "journal": "Heart, Lung and Circulation",
+   "volume": "30",
+   "issue": "11",
+   "pages": "1599-1601",
+   "year": 2021,
+   "doi": "10.1016/j.hlc.2021.05.086",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "Spronck, B.",
+    "Avolio, A.",
+    "Tan, I.",
+    "Butlin, M.",
+    "Reesink, K.",
+    "Delhaas, T."
+   ],
+   "title": "[PP.37.13] INHERENT BLOOD PRESSURE DEPENDENCE OF ARTERIAL STIFFNESS INDEX BETA AND CARDIO-ANKLE VASCULAR INDEX",
+   "journal": "Journal of Hypertension",
+   "volume": "34",
+   "issue": "Supplement 2",
+   "pages": "e344",
+   "year": 2016,
+   "doi": "10.1097/01.hjh.0000492354.72703.03",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  }
+ ],
+ "pewowaruk2022": [
+  {
+   "authors": [
+    "Pewowaruk, R.J.",
+    "Korcarz, C.",
+    "Tedla, Y.",
+    "Burke, G.",
+    "Greenland, P.",
+    "Wu, C.",
+    "Gepner, A.D."
+   ],
+   "title": "Carotid Artery Stiffness Mechanisms Associated With Cardiovascular Disease Events and Incident Hypertension: the Multi-Ethnic Study of Atherosclerosis (MESA)",
+   "journal": "Hypertension",
+   "volume": "79",
+   "issue": "3",
+   "pages": "659-666",
+   "year": 2022,
+   "doi": "10.1161/hypertensionaha.121.18772",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [
+    "Pewowaruk, R.",
+    "Korcarz, C.E.",
+    "De Boer, I.H.",
+    "Kestenbaum, B.",
+    "Heckbert, S.R.",
+    "Tedla, Y.",
+    "Gepner, A."
+   ],
+   "title": "Abstract 10787: Carotid Artery Stiffness Mechanisms Associated With End Organ Damage and All-Cause Mortality: The Multi-Ethnic Study of Atherosclerosis (mesa)",
+   "journal": "Circulation",
+   "volume": "146",
+   "issue": "Suppl_1",
+   "pages": null,
+   "year": 2022,
+   "doi": "10.1161/circ.146.suppl_1.10787",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [
+    "Pewowaruk, R.",
+    "Korcarz, C.",
+    "Tedla, Y.",
+    "Mitchell, C.",
+    "Gepner, A.D."
+   ],
+   "title": "Carotid Artery Stiffness Mechanisms in Hypertension and Their Association with Echolucency and Texture Features: The Multi-ethnic Study of Atherosclerosis (MESA)",
+   "journal": "Ultrasound in Medicine &amp; Biology",
+   "volume": "48",
+   "issue": "11",
+   "pages": "2249-2257",
+   "year": 2022,
+   "doi": "10.1016/j.ultrasmedbio.2022.06.014",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  }
+ ],
+ "lam2015": [
+  {
+   "authors": [
+    "Lam, S.K.",
+    "Pitrou, A.",
+    "Seibert, S."
+   ],
+   "title": "Numba",
+   "journal": "Proceedings of the Second Workshop on the LLVM Compiler Infrastructure in HPC",
+   "volume": null,
+   "issue": null,
+   "pages": "1-6",
+   "year": 2015,
+   "doi": "10.1145/2833157.2833162",
+   "type": "proceedings-article",
+   "publisher": "ACM"
+  },
+  {
+   "authors": [
+    "Lam, S.K.",
+    "Archibald, S.",
+    "Seibert, S."
+   ],
+   "title": "Numba v2: Towards a SuperOptimizing Python Compiler",
+   "journal": "Proceedings of the Python in Science Conference",
+   "volume": null,
+   "issue": null,
+   "pages": "311-330",
+   "year": 2025,
+   "doi": "10.25080/fncj2446",
+   "type": "proceedings-article",
+   "publisher": "SciPy"
+  },
+  {
+   "authors": [
+    "Derlatka, K.",
+    "Manna, M.",
+    "Bulenok, O.",
+    "Zwicker, D.",
+    "Arabas, S."
+   ],
+   "title": "Numba-MPI v1.0: Enabling MPI communication within Numba/LLVM JIT-compiled Python code",
+   "journal": "SoftwareX",
+   "volume": "28",
+   "issue": null,
+   "pages": "101897",
+   "year": 2024,
+   "doi": "10.1016/j.softx.2024.101897",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  }
+ ],
+ "virtanen2020": [
+  {
+   "authors": [
+    "Singh, A."
+   ],
+   "title": "Review of \"SciPy 1.0: fundamental algorithms for scientific computing in Python\"",
+   "journal": "",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2021,
+   "doi": "10.14293/s2199-1006.1.sor-life.a7056644.v1.rysreg",
+   "type": "peer-review",
+   "publisher": "ScienceOpen"
+  },
+  {
+   "authors": [],
+   "title": "SciPy",
+   "journal": "Learning Scientific Programming with Python",
+   "volume": null,
+   "issue": null,
+   "pages": "358-437",
+   "year": 2020,
+   "doi": "10.1017/9781108778039.009",
+   "type": "book-chapter",
+   "publisher": "Cambridge University Press"
+  },
+  {
+   "authors": [
+    "Johansson, R."
+   ],
+   "title": "Introduction to Computing with Python",
+   "journal": "Numerical Python",
+   "volume": null,
+   "issue": null,
+   "pages": "1-28",
+   "year": 2024,
+   "doi": "10.1007/979-8-8688-0413-7_1",
+   "type": "book-chapter",
+   "publisher": "Apress"
+  }
+ ],
+ "weller1998": [
+  {
+   "authors": [
+    "Weller, H.G.",
+    "Tabor, G.",
+    "Jasak, H.",
+    "Fureby, C."
+   ],
+   "title": "A tensorial approach to computational continuum mechanics using object-oriented techniques",
+   "journal": "Computers in Physics",
+   "volume": "12",
+   "issue": "6",
+   "pages": "620-631",
+   "year": 1998,
+   "doi": "10.1063/1.168744",
+   "type": "journal-article",
+   "publisher": "AIP Publishing"
+  },
+  {
+   "authors": [
+    "Law, M.E.",
+    "Cea, S.M."
+   ],
+   "title": "Continuum based modeling of silicon integrated circuit processing: An object oriented approach",
+   "journal": "Computational Materials Science",
+   "volume": "12",
+   "issue": "4",
+   "pages": "289-308",
+   "year": 1998,
+   "doi": "10.1016/s0927-0256(98)00020-2",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "Maeda, S.",
+    "Tokunaga, Y.",
+    "Takeda, H."
+   ],
+   "title": "Nonlinear Finite Element Analysis Using Object-Oriented Approach",
+   "journal": "Computational Mechanics ’95",
+   "volume": null,
+   "issue": null,
+   "pages": "33-38",
+   "year": 1995,
+   "doi": "10.1007/978-3-642-79654-8_6",
+   "type": "book-chapter",
+   "publisher": "Springer Berlin Heidelberg"
+  }
+ ],
+ "ursino1997": [
+  {
+   "authors": [
+    "Ursino, M.",
+    "Lodi, C.A."
+   ],
+   "title": "A simple mathematical model of the interaction between  intracranial pressure and cerebral hemodynamics",
+   "journal": "Journal of Applied Physiology",
+   "volume": "82",
+   "issue": "4",
+   "pages": "1256-1269",
+   "year": 1997,
+   "doi": "10.1152/jappl.1997.82.4.1256",
+   "type": "journal-article",
+   "publisher": "American Physiological Society"
+  },
+  {
+   "authors": [
+    "Ursino, M.",
+    "Lodi, C."
+   ],
+   "title": "Intracranial pressure instability: analysis with a simple mathematical model",
+   "journal": "Proceedings of 18th Annual International Conference of the IEEE Engineering in Medicine and Biology Society",
+   "volume": "5",
+   "issue": null,
+   "pages": "1796-1797",
+   "year": null,
+   "doi": "10.1109/iembs.1996.646260",
+   "type": "proceedings-article",
+   "publisher": "IEEE"
+  },
+  {
+   "authors": [
+    "Ursino, M.",
+    "Lodi, C.A."
+   ],
+   "title": "Interaction among autoregulation, CO<sub>2</sub> reactivity,  and intracranial pressure: a mathematical model",
+   "journal": "American Journal of Physiology-Heart and Circulatory Physiology",
+   "volume": "274",
+   "issue": "5",
+   "pages": "H1715-H1728",
+   "year": 1998,
+   "doi": "10.1152/ajpheart.1998.274.5.h1715",
+   "type": "journal-article",
+   "publisher": "American Physiological Society"
+  }
+ ],
+ "rubin1987": [
+  {
+   "authors": [
+    "Rubin, D.B."
+   ],
+   "title": "Multiple Imputation for Nonresponse in Surveys",
+   "journal": "Wiley Series in Probability and Statistics",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 1987,
+   "doi": "10.1002/9780470316696",
+   "type": "monograph",
+   "publisher": "Wiley"
+  },
+  {
+   "authors": [],
+   "title": "Procedures with Nonignorable Nonresponse",
+   "journal": "Wiley Series in Probability and Statistics",
+   "volume": null,
+   "issue": null,
+   "pages": "202-243",
+   "year": 1987,
+   "doi": "10.1002/9780470316696.ch6",
+   "type": "other",
+   "publisher": "Wiley"
+  },
+  {
+   "authors": [],
+   "title": "Procedures with Ignorable Nonresponse",
+   "journal": "Wiley Series in Probability and Statistics",
+   "volume": null,
+   "issue": null,
+   "pages": "154-201",
+   "year": 1987,
+   "doi": "10.1002/9780470316696.ch5",
+   "type": "other",
+   "publisher": "Wiley"
+  }
+ ],
+ "pearl2009": [
+  {
+   "authors": [
+    "Pearl, J."
+   ],
+   "title": "Causality",
+   "journal": "",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "year": 2009,
+   "doi": "10.1017/cbo9780511803161",
+   "type": "monograph",
+   "publisher": "Cambridge University Press"
+  },
+  {
+   "authors": [],
+   "title": "Bibliography",
+   "journal": "Causality",
+   "volume": null,
+   "issue": null,
+   "pages": "429-453",
+   "year": 2009,
+   "doi": "10.1017/cbo9780511803161.015",
+   "type": "other",
+   "publisher": "Cambridge University Press"
+  },
+  {
+   "authors": [],
+   "title": "Causality and Structural Models in Social Science and Economics",
+   "journal": "Causality",
+   "volume": null,
+   "issue": null,
+   "pages": "133-172",
+   "year": 2009,
+   "doi": "10.1017/cbo9780511803161.007",
+   "type": "other",
+   "publisher": "Cambridge University Press"
+  }
+ ],
+ "inker2021": [
+  {
+   "authors": [],
+   "title": "Cystatin C–Based Equation to Estimate GFR without Race and Sex",
+   "journal": "New England Journal of Medicine",
+   "volume": "388",
+   "issue": "18",
+   "pages": "1721-1722",
+   "year": 2023,
+   "doi": "10.1056/nejmc2303329",
+   "type": "journal-article",
+   "publisher": "Massachusetts Medical Society"
+  },
+  {
+   "authors": [
+    "Hwang, J.",
+    "Kim, K.",
+    "Coresh, J.",
+    "Inker, L.A.",
+    "Grams, M.E.",
+    "Shin, J.I."
+   ],
+   "title": "Estimated GFR in the Korean and US Asian Populations Using the 2021 Creatinine-Based GFR Estimating Equation Without Race",
+   "journal": "Kidney Medicine",
+   "volume": "6",
+   "issue": "10",
+   "pages": "100890",
+   "year": 2024,
+   "doi": "10.1016/j.xkme.2024.100890",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "Delanaye, P.",
+    "Masson, I.",
+    "Maillard, N.",
+    "Pottel, H.",
+    "Mariat, C."
+   ],
+   "title": "MO381: Estimating GFR in Renal Transplanted Patients With Equations Based on Creatinine (With or Without Race Variable) and/or Cystatin C",
+   "journal": "Nephrology Dialysis Transplantation",
+   "volume": "37",
+   "issue": "Supplement_3",
+   "pages": "gfac069.014",
+   "year": 2022,
+   "doi": "10.1093/ndt/gfac069.014",
+   "type": "journal-article",
+   "publisher": "Oxford University Press (OUP)"
+  }
+ ],
+ "brassard2021": [
+  {
+   "authors": [
+    "Ainslie, P.N.",
+    "Brassard, P."
+   ],
+   "title": "Why is the neural control of cerebral autoregulation so controversial?",
+   "journal": "F1000Prime Reports",
+   "volume": "6",
+   "issue": null,
+   "pages": null,
+   "year": 2014,
+   "doi": "10.12703/p6-14",
+   "type": "journal-article",
+   "publisher": "Faculty Opinions Ltd"
+  },
+  {
+   "authors": [
+    "Brassard, P.",
+    "Labrecque, L.",
+    "Smirl, J.D.",
+    "Tymko, M.M.",
+    "Caldwell, H.G.",
+    "Hoiland, R.L.",
+    "Lucas, S.J.E.",
+    "Denault, A.Y.",
+    "Couture, E.J.",
+    "Ainslie, P.N."
+   ],
+   "title": "Losing the dogmatic view of cerebral autoregulation",
+   "journal": "Physiological Reports",
+   "volume": "9",
+   "issue": "15",
+   "pages": null,
+   "year": 2021,
+   "doi": "10.14814/phy2.14982",
+   "type": "journal-article",
+   "publisher": "Wiley"
+  },
+  {
+   "authors": [
+    "Labrecque, L.",
+    "Rahimaly, K.",
+    "Imhoff, S.",
+    "Paquette, M.",
+    "Le Blanc, O.",
+    "Malenfant, S.",
+    "Drapeau, A.",
+    "Smirl, J.D.",
+    "Bailey, D.M.",
+    "Brassard, P."
+   ],
+   "title": "Dynamic cerebral autoregulation is attenuated in young fit women",
+   "journal": "Physiological Reports",
+   "volume": "7",
+   "issue": "2",
+   "pages": "e13984",
+   "year": 2019,
+   "doi": "10.14814/phy2.13984",
+   "type": "journal-article",
+   "publisher": "Wiley"
+  }
+ ],
+ "farina2021": [
+  {
+   "authors": [],
+   "title": "Hematocrit, Volume Expander, Temperature, and Shear Rate Effects on Blood Viscosity",
+   "journal": "Survey of Anesthesiology",
+   "volume": "45",
+   "issue": "4",
+   "pages": "252",
+   "year": 2001,
+   "doi": "10.1097/00132586-200108000-00059",
+   "type": "journal-article",
+   "publisher": "Ovid Technologies (Wolters Kluwer Health)"
+  },
+  {
+   "authors": [
+    "Friedland, R.P.",
+    "Grant, S."
+   ],
+   "title": "Hematocrit, viscosity and cerebral blood flow",
+   "journal": "American Heart Journal",
+   "volume": "97",
+   "issue": "3",
+   "pages": "404-405",
+   "year": 1979,
+   "doi": "10.1016/0002-8703(79)90443-5",
+   "type": "journal-article",
+   "publisher": "Elsevier BV"
+  },
+  {
+   "authors": [
+    "Aspelin, P."
+   ],
+   "title": "Effect of Ionic and Non-Ionic Contrast Media on Whole Blood Viscosity, Plasma Viscosity and Hematocrit in Vitro",
+   "journal": "Acta Radiologica. Diagnosis",
+   "volume": "19",
+   "issue": "6",
+   "pages": "977-989",
+   "year": 1978,
+   "doi": "10.1177/028418517801900613",
+   "type": "journal-article",
+   "publisher": "SAGE Publications"
+  }
+ ]
+}
